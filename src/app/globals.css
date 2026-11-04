@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   RSC Digital Academy — design tokens
+   All colours validated for WCAG AA on their intended pairings
+   (see docs/DESIGN_SYSTEM.md).
+------------------------------------------------------------------- */
+:root {
+  --ink: #16163f;
+  --primary: #3d3bbe;
+  --primary-hover: #302ea0;
+  --primary-soft: #ecebff;
+  --coral: #ff7a59;
+  --coral-soft: #ffe6dd;
+  --sun: #ffc83d;
+  --sun-soft: #fff3cf;
+  --mint: #22c08a;
+  --mint-text: #0f7f5c;
+  --mint-soft: #ddf6ec;
+  --amber: #f5a524;
+  --amber-text: #8a5200;
+  --amber-soft: #fdefd6;
+  --sky: #4cc3ff;
+  --sky-soft: #def3ff;
+  --cream: #fff8ef;
+  --lavender-bg: #f6f5ff;
+  --slate: #5b5f7a;
+  --line: #e4e3f0;
+  --danger: #d33c3c;
+  --danger-soft: #fde8e8;
+  --white: #ffffff;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-coral: var(--coral);
+  --color-coral-soft: var(--coral-soft);
+  --color-sun: var(--sun);
+  --color-sun-soft: var(--sun-soft);
+  --color-mint: var(--mint);
+  --color-mint-text: var(--mint-text);
+  --color-mint-soft: var(--mint-soft);
+  --color-amber: var(--amber);
+  --color-amber-text: var(--amber-text);
+  --color-amber-soft: var(--amber-soft);
+  --color-sky: var(--sky);
+  --color-sky-soft: var(--sky-soft);
+  --color-cream: var(--cream);
+  --color-lavender: var(--lavender-bg);
+  --color-slate: var(--slate);
+  --color-line: var(--line);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --font-display: var(--font-bricolage);
+  --font-sans: var(--font-jakarta);
+  --font-kid: var(--font-lexend);
+
+  --radius-soft: 1.25rem;
+  --radius-blob: 1.75rem;
+  --radius-staff: 0.625rem;
+
+  --shadow-lift: 0 1px 2px rgb(22 22 63 / 0.06), 0 8px 24px -8px rgb(22 22 63 / 0.18);
+  --shadow-float: 0 24px 60px -20px rgb(22 22 63 / 0.35);
+
+  --animate-shake: shake 0.4s ease-in-out;
+  --animate-pop: pop 0.35s ease-out;
+  --animate-pulse-soft: pulse-soft 2s ease-in-out infinite;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  70% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Visible focus everywhere */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Subtle paper grain for editorial sections */
+.grain {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.09 0 0 0 0 0.09 0 0 0 0 0.25 0 0 0 0.05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  background: var(--ink);
+  color: white;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+}
+.skip-link:focus { top: 1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
