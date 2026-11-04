@@ -19,7 +19,8 @@ const FAMILY_CODE_KEY = "rsc-family-code";
 function setSessionCookie(s: Session) {
   if (typeof document === "undefined") return;
   const kind = s.kind === "staff" ? (s.mfaPassed ? "staff" : "staff_pending") : s.kind;
-  document.cookie = `rsc_session=${kind}; path=/; SameSite=Lax`;
+  // Persist alongside the localStorage session so the proxy agrees with it after a browser restart.
+  document.cookie = `rsc_session=${kind}; path=/; max-age=${60 * 60 * 24 * 30}; SameSite=Lax`;
 }
 
 function setSession(db: DemoDB, s: Session) {

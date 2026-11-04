@@ -204,6 +204,7 @@ export interface Course {
   colour: "sky" | "coral" | "mint" | "sun" | "primary";
   strandIds: ID[];
   status: ContentStatus;
+  authorId?: ID; // studio: who created the course
 }
 
 export interface Strand {
@@ -240,6 +241,20 @@ export interface Lesson {
   status: ContentStatus;
   version: number;
   authorId: ID;
+  /** Studio: pending edits to a published lesson (v+1), live only after approval. */
+  pendingDraft?: {
+    title: string;
+    summary: string;
+    durationMin: number;
+    transcript: string;
+    videoUrl: string;
+    captionsUrl: string;
+    workbookId?: ID;
+    editedBy: ID;
+    editedAt: ISO;
+    inReview?: boolean;
+    rejected?: boolean;
+  };
 }
 
 export interface Workbook {

@@ -110,4 +110,56 @@ export const seedQuestions: SeedQuestion[] = [
   numeric("t-11plus-word-problems", "11plus", 3, "A train leaves at 09:47 and arrives at 11:15. How many minutes is the journey?", 88, "09:47 → 10:00 is 13 min, 10:00 → 11:15 is 75 min; 13 + 75 = 88.", () => 13 + 75),
   numeric("t-11plus-word-problems", "11plus", 2, "Pens cost 45p each. How many pens can you buy with £5?", 11, "£5 = 500p. 500 ÷ 45 = 11 remainder 5, so 11 pens.", () => Math.floor(500 / 45)),
   single("t-11plus-data", "11plus", 2, "What is the mean of 4, 7, 9 and 12?", ["7", "8", "9", "32"], 1, "Total = 32, divided by 4 numbers = 8."),
+
+  /* ======== Appended set (keep appending below; never insert above) ======== */
+
+  /* ---------------- Year 3 (more) ---------------- */
+  single("t-y3-shapes", 3, 1, "Which shape has 4 equal sides and 4 right angles?", ["Rectangle", "Square", "Triangle", "Circle"], 1, "A square has 4 equal sides and 4 right angles. A rectangle has right angles but its sides are not all equal."),
+  multiple("t-y3-shapes", 3, 2, "Select ALL the 3D shapes.", ["Cube", "Circle", "Cylinder", "Square"], [0, 2], "Cubes and cylinders are solid shapes you can hold. Circles and squares are flat 2D shapes."),
+  numeric("t-y3-statistics", 3, 1, "A bar chart shows 7 children like apples and 5 like bananas. How many more children like apples?", 2, "Find the difference: 7 − 5 = 2.", () => 7 - 5),
+  single("t-y3-statistics", 3, 2, "In a pictogram, one circle stands for 2 children. How many children do 4 circles show?", ["4", "6", "8", "10"], 2, "Each circle is 2 children, so 4 circles are 4 × 2 = 8 children."),
+  numeric("t-y3-place-value", 3, 1, "What number is 100 less than 432?", 332, "Taking away 100 changes the hundreds digit: 4 hundreds becomes 3 hundreds, so 332.", () => 432 - 100),
+  numeric("t-y3-add-subtract", 3, 3, "Sam has 128 stickers. He gets 47 more. How many does he have now?", 175, "128 + 47: add the ones (8 + 7 = 15, carry 1), then the tens (2 + 4 + 1 = 7), then hundreds: 175.", () => 128 + 47),
+  numeric("t-y3-multiply-divide", 3, 1, "Share 24 sweets equally between 4 friends. How many does each friend get?", 6, "24 ÷ 4 = 6, because 4 × 6 = 24.", () => 24 / 4),
+  single("t-y3-fractions", 3, 2, "Which fraction is the biggest?", ["1/2", "1/5", "1/8", "1/10"], 0, "When the top number is 1, fewer equal parts means each part is bigger. 1/2 is the biggest."),
+  numeric("t-y3-measurement", 3, 2, "Ella has £2 and spends 75p. How much change does she get, in pence?", 125, "£2 = 200p, and 200 − 75 = 125p.", () => 200 - 75, { unit: "p" }),
+
+  /* ---------------- Year 4 (more) ---------------- */
+  single("t-y4-shapes", 4, 1, "An angle smaller than a right angle is called…", ["acute", "obtuse", "reflex", "straight"], 0, "Acute angles are smaller than a right angle (less than 90°)."),
+  multiple("t-y4-shapes", 4, 2, "Select ALL the triangles that always have at least two equal sides.", ["Equilateral", "Isosceles", "Scalene", "Right-angled scalene"], [0, 1], "Equilateral triangles have three equal sides and isosceles triangles have two. Scalene triangles have no equal sides."),
+  single("t-y4-position", 4, 1, "Which point is 2 squares left of (5, 4)?", ["(3, 4)", "(7, 4)", "(5, 2)", "(5, 6)"], 0, "Moving left makes the x-coordinate smaller: 5 − 2 = 3, so (3, 4)."),
+  numeric("t-y4-position", 4, 2, "A point at (1, 2) is translated 4 squares up. What is its new y-coordinate?", 6, "Moving up changes the y-coordinate: 2 + 4 = 6.", () => 2 + 4),
+  numeric("t-y4-place-value", 4, 1, "What is 1,000 more than 6,275?", 7275, "Adding 1,000 changes the thousands digit: 6 becomes 7, so 7,275.", () => 6275 + 1000),
+  multiple("t-y4-place-value", 4, 3, "Select ALL the numbers that round to 5,000 to the nearest thousand.", ["4,499", "4,500", "5,321", "5,500"], [1, 2], "Look at the hundreds digit. 4,500 rounds up to 5,000 and 5,321 rounds down to 5,000. 4,499 rounds to 4,000 and 5,500 rounds to 6,000."),
+  numeric("t-y4-multiply-divide", 4, 2, "Work out 96 ÷ 4.", 24, "Halve twice: 96 ÷ 2 = 48, 48 ÷ 2 = 24.", () => 96 / 4),
+  numeric("t-y4-fractions-decimals", 4, 2, "Write 35 hundredths as a decimal.", 0.35, "35 hundredths is 3 tenths and 5 hundredths: 0.35.", () => 35 / 100, { tolerance: 0.0001 }),
+  numeric("t-y4-measurement", 4, 2, "Convert 4.5 km into metres.", 4500, "1 km = 1,000 m, so 4.5 km = 4,500 m.", () => 4.5 * 1000, { unit: "m" }),
+
+  /* ---------------- Year 5 (more) ---------------- */
+  numeric("t-y5-place-value", 5, 2, "The temperature is 3°C and falls by 8 degrees. What is the new temperature in °C?", -5, "Count down 8 from 3: 3 → 0 is 3 steps, 5 more steps takes you to −5.", () => 3 - 8),
+  single("t-y5-place-value", 5, 2, "Round 2,465,000 to the nearest hundred thousand.", ["2,400,000", "2,500,000", "2,460,000", "3,000,000"], 1, "Look at the ten thousands digit, 6. It is 5 or more, so round up to 2,500,000."),
+  single("t-y5-percentages", 5, 1, "Which is the same as 40%?", ["4/10", "0.04", "4/100", "1/40"], 0, "40% means 40 out of 100, which simplifies to 4/10 (or 0.4)."),
+  numeric("t-y5-percentages", 5, 2, "A book costs £20. It has 10% off. What is the sale price, in pounds?", 18, "10% of £20 is £2, and £20 − £2 = £18.", () => 20 - 20 * 0.1, { unit: "£" }),
+  single("t-y5-measurement", 5, 2, "Roughly how many centimetres are in 1 inch?", ["1.5", "2.5", "5", "10"], 1, "1 inch is about 2.5 cm (2.54 cm to be exact)."),
+  numeric("t-y5-measurement", 5, 2, "A cuboid is 4 cm long, 3 cm wide and 2 cm tall. What is its volume in cm³?", 24, "Volume = length × width × height = 4 × 3 × 2 = 24 cm³.", () => 4 * 3 * 2, { unit: "cm³" }),
+  numeric("t-y5-shapes", 5, 2, "Three angles around a point are 90°, 120° and x°. What is x?", 150, "Angles around a point add up to 360°: 360 − 90 − 120 = 150.", () => 360 - 90 - 120, { unit: "°" }),
+  single("t-y5-shapes", 5, 1, "An angle of 210° is…", ["acute", "obtuse", "reflex", "a right angle"], 2, "Reflex angles are bigger than 180°, so 210° is reflex."),
+  numeric("t-y5-statistics", 5, 2, "A bus leaves at 14:35 and arrives at 15:10. How many minutes is the journey?", 35, "14:35 → 15:00 is 25 minutes, then 10 more minutes: 35.", () => 25 + 10),
+  single("t-y5-statistics", 5, 1, "A line graph shows a plant was 4 cm tall on Monday and 10 cm on Friday. How much did it grow?", ["4 cm", "6 cm", "10 cm", "14 cm"], 1, "Growth is the difference: 10 − 4 = 6 cm."),
+  numeric("t-y5-multiply-divide", 5, 3, "Work out 1,248 ÷ 6.", 208, "Short division: 12 ÷ 6 = 2, 4 ÷ 6 = 0 r 4, 48 ÷ 6 = 8. So 208.", () => 1248 / 6),
+
+  /* ---------------- 11+ (more) ---------------- */
+  numeric("t-11plus-ratio", "11plus", 2, "A recipe for 4 people uses 300 g of flour. How much flour is needed for 6 people, in grams?", 450, "300 ÷ 4 = 75 g per person, and 75 × 6 = 450 g.", () => (300 / 4) * 6, { unit: "g" }),
+  single("t-11plus-ratio", "11plus", 2, "3 pens cost £1.20. How much do 5 pens cost?", ["£1.80", "£2.00", "£2.40", "£6.00"], 1, "One pen costs £1.20 ÷ 3 = 40p, so 5 pens cost 5 × 40p = £2.00."),
+  numeric("t-11plus-data", "11plus", 2, "What is the median of 3, 9, 4, 7, 12?", 7, "Put them in order: 3, 4, 7, 9, 12. The middle number is 7.", () => [3, 9, 4, 7, 12].sort((a, b) => a - b)[2]),
+  single("t-11plus-data", "11plus", 2, "In a pie chart, a sector of 90° shows what fraction of the whole?", ["1/2", "1/3", "1/4", "1/6"], 2, "A whole pie chart is 360°, and 90/360 = 1/4."),
+  numeric("t-11plus-number", "11plus", 2, "What is the highest common factor of 18 and 30?", 6, "Factors of 18: 1, 2, 3, 6, 9, 18. Factors of 30: 1, 2, 3, 5, 6, 10, 15, 30. The highest shared one is 6.", () => 6),
+  multiple("t-11plus-number", "11plus", 2, "Select ALL the square numbers.", ["36", "48", "64", "90"], [0, 2], "36 = 6 × 6 and 64 = 8 × 8. 48 and 90 are not square numbers."),
+  numeric("t-11plus-algebra", "11plus", 2, "If 2x − 7 = 11, what is x?", 9, "Add 7 to both sides: 2x = 18, then divide by 2: x = 9.", () => (11 + 7) / 2),
+  single("t-11plus-algebra", "11plus", 3, "Which rule gives the nth term of 4, 7, 10, 13, …?", ["3n + 1", "n + 3", "4n", "3n + 4"], 0, "The sequence goes up by 3, so start with 3n. When n = 1, 3n = 3, and we need 4, so add 1: 3n + 1."),
+  numeric("t-11plus-geometry", "11plus", 3, "How many degrees is each interior angle of a regular hexagon?", 120, "Interior angles of a hexagon add up to (6 − 2) × 180 = 720°, and 720 ÷ 6 = 120°.", () => ((6 - 2) * 180) / 6, { unit: "°" }),
+  numeric("t-11plus-geometry", "11plus", 3, "An L-shape is a 6 cm × 4 cm rectangle with a 2 cm × 2 cm square cut from one corner. What is its area in cm²?", 20, "Whole rectangle = 24 cm², minus the 4 cm² square = 20 cm².", () => 6 * 4 - 2 * 2, { unit: "cm²" }),
+  numeric("t-11plus-word-problems", "11plus", 1, "A cinema ticket costs £7.50. How much do 4 tickets cost, in pounds?", 30, "£7.50 × 4 = £30 (two tickets are £15, so four are £30).", () => 7.5 * 4, { unit: "£" }),
+  numeric("t-11plus-word-problems", "11plus", 2, "Amy runs 2.4 km on Monday and 3.75 km on Tuesday. How far does she run altogether, in km?", 6.15, "Line up the decimal points: 2.40 + 3.75 = 6.15 km.", () => 2.4 + 3.75, { tolerance: 0.001, unit: "km" }),
+  numeric("t-11plus-fractions", "11plus", 1, "What is 2/3 of 45?", 30, "45 ÷ 3 = 15, then 15 × 2 = 30.", () => (45 / 3) * 2),
 ];

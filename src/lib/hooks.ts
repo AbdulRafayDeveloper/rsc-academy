@@ -26,13 +26,12 @@ export function useSession(): Session {
 /** Demo-clock "now" that ticks every `intervalMs` and jumps when the clock is advanced. */
 export function useNow(intervalMs = 1000): number {
   const offset = useDemoStore((s) => s.db.clockOffsetMs);
-  const [now, setNow] = useState(() => Date.now() + offset);
+  const [real, setReal] = useState(() => Date.now());
   useEffect(() => {
-    setNow(Date.now() + offset);
-    const t = setInterval(() => setNow(Date.now() + offset), intervalMs);
+    const t = setInterval(() => setReal(Date.now()), intervalMs);
     return () => clearInterval(t);
-  }, [offset, intervalMs]);
-  return now;
+  }, [intervalMs]);
+  return real + offset;
 }
 
 export interface ServiceState<T> {
@@ -52,7 +51,9 @@ export function useService<T>(loader: () => Promise<T>, deps: unknown[] = []): S
   const [state, setState] = useState<{ data?: T; error?: Error; loading: boolean }>({ loading: true });
   const [tick, setTick] = useState(0);
   const loaderRef = useRef(loader);
-  loaderRef.current = loader;
+  useEffect(() => {
+    loaderRef.current = loader;
+  });
   const first = useRef(true);
 
   useEffect(() => {

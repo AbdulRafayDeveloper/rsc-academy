@@ -43,7 +43,11 @@ export function AppShell({ panel, children }: { panel: Panel; children: React.Re
   const [open, setOpen] = React.useState(false);
   const [paletteOpen, setPaletteOpen] = React.useState(false);
 
-  React.useEffect(() => setOpen(false), [pathname]);
+  const [navPath, setNavPath] = React.useState(pathname);
+  if (navPath !== pathname) {
+    setNavPath(pathname);
+    setOpen(false);
+  }
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {

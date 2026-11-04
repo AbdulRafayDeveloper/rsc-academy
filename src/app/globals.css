@@ -15,7 +15,7 @@
   --sun: #ffc83d;
   --sun-soft: #fff3cf;
   --mint: #22c08a;
-  --mint-text: #0f7f5c;
+  --mint-text: #0b6e50;
   --mint-soft: #ddf6ec;
   --amber: #f5a524;
   --amber-text: #8a5200;
@@ -129,4 +129,19 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ---------- Marketing additions (accordion motion, print) ---------- */
+@keyframes faq-down { from { height: 0; opacity: 0; } to { height: var(--radix-accordion-content-height); opacity: 1; } }
+@keyframes faq-up { from { height: var(--radix-accordion-content-height); opacity: 1; } to { height: 0; opacity: 0; } }
+.faq-content[data-state="open"] { animation: faq-down 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.faq-content[data-state="closed"] { animation: faq-up 0.25s ease-in; }
+.legal-prose h2 { font-family: var(--font-bricolage); font-weight: 700; font-size: 1.5rem; color: var(--ink); margin-top: 2.5rem; }
+.legal-prose h3 { font-weight: 700; color: var(--ink); margin-top: 1.5rem; }
+.legal-prose p, .legal-prose li { color: var(--slate); line-height: 1.7; margin-top: 0.75rem; }
+.legal-prose ul { list-style: disc; padding-left: 1.25rem; }
+
+/* Coral for TEXT (AA on white 5.6:1 and cream 5.3:1). Plain --coral is for shapes/fills only. */
+@theme inline {
+  --color-coral-text: #b93d1a;
 }

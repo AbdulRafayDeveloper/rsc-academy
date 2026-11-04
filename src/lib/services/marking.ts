@@ -5,7 +5,7 @@ import type { AnswerValue, Attempt, Question, QuestionVersion } from "@/types";
 
 /** Accepts "1,000", " 1000 ", "£48", "0.7", "-3". Returns NaN if not a number. */
 export function parseNumeric(raw: string): number {
-  const cleaned = raw.trim().replace(/[,\s£%°]/g, "").replace(/(cm²|cm|kg|g|m)$/i, "");
+  const cleaned = raw.trim().replace(/[,\s£%°]/g, "").replace(/[a-z²³°%]+$/i, "");
   if (cleaned === "" || !/^[-+]?(\d+\.?\d*|\.\d+)$/.test(cleaned)) return NaN;
   return Number(cleaned);
 }

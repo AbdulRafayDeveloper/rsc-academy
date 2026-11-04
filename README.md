@@ -1,36 +1,108 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RSC Digital Academy: clickable MVP prototype
 
-## Getting Started
+A clickable, front-end-only prototype of **RSC Digital Academy** (by Raising Successful Children). It is a private, paid online academy for KS2 maths (Years 3 to 5) and 11+ maths, for UK families.
 
-First, run the development server:
+> **This is a demo.** There is no real backend, no real Stripe, no real email and no real video host. Data lives in your browser (`localStorage`), so you can sign in as any role and click through every journey. Every simulated payment, email and upload is labelled as a demo.
+
+One-line flow: **Parent buys → Child learns and tests → System marks → Parent sees results → Founder does not need to run every session.**
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run seed:assets   # generates demo PDFs, captions and (if ffmpeg is installed) a placeholder lesson video
+npm run dev           # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open **http://localhost:3000/demo** for the guided walkthrough and one-click demo accounts.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Demo accounts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Who | Login | Password / PIN | Notes |
+|---|---|---|---|
+| Parent (rich data) | `sarah@demo.rsc-academy.test` | `Demo@1234` | Verified, Monthly Plan for 2 children: **Ayaan** (fox, Year 5, PIN `1234`, 11+ prep, improving mock trend, weak topic Fractions) and **Zara** (panda, Year 3, PIN `5678`). Family Code `FAM-7K2Q` |
+| Parent (new) | `new@demo.rsc-academy.test` | `Demo@1234` | Verified, no purchases: use it to buy one workbook |
+| Parent (unverified) | `unverified@demo.rsc-academy.test` | `Demo@1234` | Shows the verify-email gate |
+| Parent (failed payment) | `late@demo.rsc-academy.test` | `Demo@1234` | Subscription in grace period |
+| Teacher | `teacher@demo.rsc-academy.test` | `Demo@1234` | Drafts, one rejected item with comments |
+| Approver + Teacher (Shola) | `shola@demo.rsc-academy.test` | `Demo@1234` | Review queue; cannot approve her own drafts |
+| Operations Admin | `ops@demo.rsc-academy.test` | `Demo@1234` | No security settings, CSV export disabled |
+| Super Admin | `super@demo.rsc-academy.test` | `Demo@1234` | Everything |
+| Staff MFA code | n/a | `123456` | Shown on the staff login page in demo mode |
 
-## Learn More
+Demo checkout cards: `4242 4242 4242 4242` succeeds and `4000 0000 0000 0002` is declined. No card data is stored, only the brand and last 4 digits.
 
-To learn more about Next.js, take a look at the following resources:
+## Demo controls
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+A floating **Demo** button (bottom left) opens the demo toolbar:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Switch role**: one-click sign-in as any demo account.
+- **Demo clock**: advance by 1 day, 7 days or 1 month. This runs the demo scheduler: renewals, failed renewals, grace period then pause, cancel at period end, fixed-duration access expiry, reset-link expiry, reminder and weekly-summary emails.
+- **Drop connection**: simulates Wi-Fi loss during a timed mock (offline banner, answers queued, resume on reconnect).
+- **Email Outbox** (`/demo/outbox`): every email the system "sent", rendered as branded HTML.
+- **Reset data**: restores the original demo database.
 
-## Deploy on Vercel
+Set `NEXT_PUBLIC_DEMO_MODE=false` to hide demo controls.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Scripts
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Script | What it does |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build / serve |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | `tsc --noEmit` (strict) |
+| `npm test` | Vitest unit tests (marking, entitlements, permissions, timer, seed answers, seed integrity) |
+| `npm run test:e2e` | Playwright end-to-end tests (Playwright must be installed: `npm i -D @playwright/test && npx playwright install`) |
+| `npm run seed:assets` | Generates `public/demo/workbooks/*.pdf`, `public/demo/lesson.vtt`, `public/demo/lesson.mp4` (ffmpeg optional) |
+| `npm run format` | Prettier |
+
+## Environment variables (names only)
+
+See `.env.example`:
+
+- `NEXT_PUBLIC_SITE_URL`: public base URL (default `http://localhost:3000`)
+- `NEXT_PUBLIC_DEMO_MODE`: `true` / `false` (default `true`)
+
+## Folder structure
+
+```
+src/
+  app/                 routes: public site, (auth), checkout, parent, learn, studio, admin, demo, design-system
+  components/          ui/ (primitives), brand/ (logo, avatars, mascot, hand-drawn marks),
+                       shared/ (app shell, demo toolbar, access screens), marketing/, parent/, learner/, studio/, admin/
+  config/              site.ts (all brand strings), navigation.ts (per-role menus)
+  lib/
+    demo-db/           schema seed (seed/content.ts, seed/questions.ts, seed/index.ts), store.ts (Zustand + localStorage), clock.ts, hash.ts
+    services/          async service layer: auth, entitlements, checkout, webhooks, scheduler, marking, email, audit, ...
+    permissions.ts     staff permission matrix
+    hooks.ts           useService / useSession / useNow / useHydrated
+  types/               domain types (the shared contract)
+public/demo/           generated demo PDFs, captions, placeholder video
+scripts/               seed-assets.mjs
+tests/unit/            Vitest
+docs/                  OPEN_ITEMS, PROGRESS, SCOPE_TRACEABILITY, TEST_REPORT, DESIGN_SYSTEM, SITEMAP, SEO_CHECKLIST, research/
+```
+
+## Swapping the demo layer for the real backend later
+
+Pages never touch the store. They call **async service functions** in `src/lib/services/*`, which have typed inputs and outputs and a small artificial latency. To go live, re-implement each service as API calls to the Node.js/PostgreSQL backend without changing pages:
+
+| Demo piece | Real replacement |
+|---|---|
+| `lib/demo-db/store.ts` (localStorage) | PostgreSQL behind a Node.js API; services become `fetch()` calls |
+| `services/auth.ts` (hashed demo passwords, demo cookie) | Server sessions / JWT with argon2 or bcrypt, real email verification, TOTP MFA for staff |
+| `services/checkout.ts` demo checkout page | **Stripe Checkout** sessions (GBP, VAT via Stripe Tax) and **Stripe Billing** for subscriptions; Customer Portal for card and plan changes |
+| `services/webhooks.ts` + webhook simulator | Real Stripe webhook endpoint with signature verification; keep the same idempotency rule (store processed event IDs) |
+| `services/scheduler.ts` + demo clock | Stripe renewal events plus a server cron for reminders, grace periods and weekly summaries |
+| Lesson player with `/demo/lesson.mp4` and "signed URL" text | **Bunny Stream** or **Vimeo** private videos with signed, expiring playback tokens |
+| Workbook "signed link" | **S3-compatible private storage** with pre-signed URLs (short expiry) checked against entitlements server-side |
+| `services/email.ts` + `/demo/outbox` | **Resend** or **SendGrid** transactional templates |
+| `services/audit.ts` | Append-only audit table written server-side |
+
+Business rules (entitlements, marking, revision rules, versioning, permissions) are pure functions and can move to the server unchanged.
+
+## Notes
+
+- British English, GBP and UK dates throughout. All prices are **demo prices** (see `docs/OPEN_ITEMS.md`).
+- No deployment and no push: this repository is committed locally only.

@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "seed:assets": "node scripts/seed-assets.mjs",
+    "seed:assets": "node scripts/seed-assets.mjs && node scripts/brand-icons.mjs",
     "format": "prettier --write ."
   },
   "dependencies": {
