@@ -43,7 +43,7 @@ function LoginForm() {
     setErr(undefined);
     try {
       await parentLogin(v.email, v.password);
-      router.push(next);
+      window.location.assign(next);
     } catch (e) {
       setErr((e as Error).message);
     }
@@ -105,7 +105,7 @@ function LoginForm() {
                   onClick={async () => {
                     setBusyDemo(p.email);
                     await demoSignIn({ kind: "parent", email: p.email });
-                    router.push(next);
+                    window.location.assign(next);
                   }}
                 >
                   <span className="flex-1">

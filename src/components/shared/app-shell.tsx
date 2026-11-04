@@ -117,7 +117,7 @@ export function AppShell({ panel, children }: { panel: Panel; children: React.Re
 
   const doLogout = async () => {
     await logout();
-    router.push(panel === "parent" ? "/login" : "/staff/login");
+    window.location.assign(panel === "parent" ? "/login" : "/staff/login");
   };
 
   const sidebar = (

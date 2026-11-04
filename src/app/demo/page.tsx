@@ -66,7 +66,7 @@ export default function DemoGuidePage() {
       if (who.kind === "signed_out") await logout();
       else await demoSignIn(who);
       toast.success(who.kind === "signed_out" ? "Signed out. Starting as a new visitor." : `Signed in as ${label}`);
-      router.push(href);
+      window.location.assign(href);
     } finally {
       setStarting(null);
     }

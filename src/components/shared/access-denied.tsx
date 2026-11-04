@@ -48,7 +48,7 @@ export function AskAGrownUp() {
     setErr(undefined);
     try {
       await parentReauth(parentId, pw);
-      router.refresh();
+      window.location.reload();
     } catch (er) {
       setErr((er as Error).message);
     } finally {

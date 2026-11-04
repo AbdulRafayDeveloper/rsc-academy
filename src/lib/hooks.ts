@@ -10,13 +10,11 @@ import type { Session } from "@/types";
 
 /** True once localStorage has been read. Render skeletons until then (avoids hydration mismatch). */
 export function useHydrated(): boolean {
-  const hydrated = useDemoStore((s) => s.hydrated);
-  const mounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
+  return useSyncExternalStore(
+    (cb) => useDemoStore.persist.onFinishHydration(cb),
+    () => useDemoStore.persist.hasHydrated(),
     () => false,
   );
-  return hydrated && mounted;
 }
 
 export function useSession(): Session {

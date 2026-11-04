@@ -27,7 +27,7 @@ function MfaInner() {
   React.useEffect(() => {
     if (!hydrated) return;
     if (session.kind !== "staff") router.replace("/staff/login");
-    else if (session.mfaPassed) router.replace(next ?? `/${session.workspace}`);
+    else if (session.mfaPassed) window.location.replace(next ?? `/${session.workspace}`);
   }, [hydrated, session, next, router]);
 
   const submit = async (code: string) => {
@@ -35,7 +35,7 @@ function MfaInner() {
     setError(undefined);
     try {
       const ws = await staffVerifyMfa(code);
-      router.push(next ?? `/${ws}`);
+      window.location.assign(next ?? `/${ws}`);
     } catch (e) {
       setError((e as Error).message);
       setDigits(Array(6).fill(""));

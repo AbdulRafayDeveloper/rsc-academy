@@ -50,7 +50,7 @@ function StaffLoginInner() {
     if (!hydrated) return;
     if (session.kind === "staff") {
       syncSessionCookie();
-      router.replace(session.mfaPassed ? (next ?? `/${session.workspace}`) : `/staff/mfa${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+      window.location.replace(session.mfaPassed ? (next ?? `/${session.workspace}`) : `/staff/mfa${next ? `?next=${encodeURIComponent(next)}` : ""}`);
     }
   }, [hydrated, session, next, router]);
 
@@ -58,7 +58,7 @@ function StaffLoginInner() {
     setFormError(undefined);
     try {
       await staffLogin(v.email, v.password);
-      router.push(`/staff/mfa${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+      window.location.assign(`/staff/mfa${next ? `?next=${encodeURIComponent(next)}` : ""}`);
     } catch (e) {
       setFormError((e as Error).message);
     }
@@ -70,7 +70,7 @@ function StaffLoginInner() {
     const u = staff.find((s) => s.email === email);
     toast.success(`Signed in as ${u?.name} (MFA simulated for the demo)`);
     const ws = u?.roles.some((r) => r === "ops_admin" || r === "super_admin") ? "admin" : "studio";
-    router.push(next ?? `/${ws}`);
+    window.location.assign(next ?? `/${ws}`);
   };
 
   return (

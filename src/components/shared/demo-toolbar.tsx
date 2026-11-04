@@ -106,7 +106,7 @@ export function DemoToolbar() {
               if (!acc) return;
               await demoSignIn(acc.target);
               toast.success(`Signed in as ${acc.label}`);
-              router.push(acc.home);
+              window.location.assign(acc.home);
               e.target.value = "";
             }}
           >
@@ -150,7 +150,7 @@ export function DemoToolbar() {
                 if (!confirm("Reset all demo data? This signs everyone out and restores the original demo.")) return;
                 reset();
                 toast.success("Demo data reset");
-                router.push("/demo");
+                window.location.assign("/demo");
               }}
             >
               <RotateCcw className="size-4" aria-hidden /> Reset data

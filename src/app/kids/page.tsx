@@ -132,7 +132,7 @@ export default function KidsLoginPage() {
             child={current}
             onBack={() => setPicked(null)}
             onSubmit={(pin) => childPinLogin(current.id, pin, "family_code")}
-            onSuccess={() => router.push("/learn")}
+            onSuccess={() => window.location.assign("/learn")}
           />
         ) : (
           <div className="flex w-full flex-col items-center text-center">

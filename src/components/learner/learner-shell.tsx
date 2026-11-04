@@ -53,7 +53,7 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
 
   const doLogout = async () => {
     await logout();
-    router.push("/kids");
+    window.location.assign("/kids");
   };
 
   return (

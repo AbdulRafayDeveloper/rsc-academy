@@ -54,8 +54,9 @@ export const useDemoStore = create<StoreState>()(
       partialize: (s) => ({ db: s.db }),
       version: SCHEMA_VERSION,
       migrate: () => ({ db: buildSeed() }) as unknown as StoreState,
+      // Rehydration runs synchronously inside create(), before useDemoStore exists: defer the flag.
       onRehydrateStorage: () => () => {
-        useDemoStore.setState({ hydrated: true });
+        setTimeout(() => useDemoStore.setState({ hydrated: true }), 0);
       },
     },
   ),

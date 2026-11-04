@@ -57,7 +57,7 @@ export default function WhoIsLearningPage() {
               child={current}
               onBack={() => setPicked(null)}
               onSubmit={(pin) => childPinLogin(current.id, pin, "who_is_learning")}
-              onSuccess={() => router.push("/learn")}
+              onSuccess={() => window.location.assign("/learn")}
             />
           </div>
         ) : (
