@@ -31,7 +31,7 @@ import { mulberry32 } from "@/lib/utils";
 import { markAttempt } from "@/lib/services/marking";
 import { buildContent, SEED_EPOCH } from "./content";
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 export const DEMO_PASSWORD = "Demo@1234";
 export const STAFF_MFA_CODE = "123456";
 
@@ -62,7 +62,7 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
   const products: Product[] = [
     { id: "prod-monthly", slug: "monthly-plan", type: "plan", title: "Monthly Plan", subtitle: "Everything, month by month", description: "Every course, quiz, mock and workbook for Years 3 to 5 and the 11+. Cancel any time; access continues to the end of the month you paid for.", pricePence: 1999, vatIncluded: true, accessType: "subscription", interval: "month", extraChildPricePence: 999, childSeats: 1, unlocks: { courseIds: allCourseIds, assessmentIds: allAssessIds, workbookIds: allWbIds }, yearGroups: [3, 4, 5, 6], highlights: ["All four courses", "All quizzes and 3 timed 11+ mocks", "Every PDF workbook", "Weekly progress email"], status: "live", mostPopular: true, demoPrice: true },
     { id: "prod-annual", slug: "annual-plan", type: "plan", title: "Annual Plan", subtitle: "A full school year, best value", description: "Everything in the Monthly Plan for twelve months, paid once a year.", pricePence: 17900, vatIncluded: true, accessType: "subscription", interval: "year", extraChildPricePence: 8900, childSeats: 1, unlocks: { courseIds: allCourseIds, assessmentIds: allAssessIds, workbookIds: allWbIds }, yearGroups: [3, 4, 5, 6], highlights: ["Everything in Monthly", "Two months free compared with monthly", "One payment a year"], status: "live", demoPrice: true },
-    { id: "prod-course-11plus", slug: "11-plus-maths-made-easy", type: "course", title: "11+ Maths Made Easy", subtitle: "The complete 11+ maths course", description: "Seven strands of 11+ maths with short video lessons, topic quizzes and three timed mocks. Lifetime access.", pricePence: 3900, vatIncluded: true, accessType: "lifetime", childSeats: 1, unlocks: { courseIds: ["c-11plus"], assessmentIds: elevenAssess, workbookIds: [] }, yearGroups: [5, 6], highlights: ["22 short video lessons", "Topic quizzes with explanations", "3 timed mocks included", "Lifetime access"], status: "live", demoPrice: true },
+    { id: "prod-course-11plus", slug: "11-plus-maths-made-easy", type: "course", title: "11+ Preparation", subtitle: "The complete 11+ maths course", description: "Seven strands of 11+ maths with short video lessons, topic quizzes and three timed mocks. Lifetime access.", pricePence: 3900, vatIncluded: true, accessType: "lifetime", childSeats: 1, unlocks: { courseIds: ["c-11plus"], assessmentIds: elevenAssess, workbookIds: [] }, yearGroups: [5, 6], highlights: ["22 short video lessons", "Topic quizzes with explanations", "3 timed mocks included", "Lifetime access"], status: "live", demoPrice: true },
     { id: "prod-mock-pack", slug: "11-plus-mock-test-pack", type: "mock_pack", title: "11+ Mock Test Pack", subtitle: "3 timed mock exams", description: "Three timed 11+ maths mocks with autosave, resume after Wi-Fi drops, and a topic-by-topic breakdown.", pricePence: 1499, vatIncluded: true, accessType: "lifetime", childSeats: 1, unlocks: { courseIds: [], assessmentIds: ["a-mock-45", "a-mock-20", "a-mock-demo"], workbookIds: [] }, yearGroups: [5, 6], highlights: ["3 timed mocks", "Auto-marked in seconds", "Topic breakdown for parents"], status: "live", demoPrice: true },
     ...workbooks.map<Product>((w) => ({
       id: `prod-${w.id}`,
@@ -81,7 +81,7 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
       status: "live",
       demoPrice: true,
     })),
-    { id: "prod-bundle", slug: "11-plus-complete-bundle", type: "bundle", title: "11+ Complete Bundle", subtitle: "Course + 3 mocks + workbook", description: "11+ Maths Made Easy, the Mock Test Pack and the 11+ Mixed Reasoning Workbook, together for less.", pricePence: 4900, vatIncluded: true, accessType: "lifetime", childSeats: 1, unlocks: { courseIds: ["c-11plus"], assessmentIds: elevenAssess, workbookIds: ["wb-11plus-reasoning"] }, yearGroups: [5, 6], highlights: ["Full 11+ course", "3 timed mocks", "11+ workbook", "Save £11.98 versus buying separately"], status: "live", demoPrice: true },
+    { id: "prod-bundle", slug: "11-plus-complete-bundle", type: "bundle", title: "11+ Complete Bundle", subtitle: "Course + 3 mocks + workbook", description: "The 11+ Preparation course, the Mock Test Pack and the 11+ Mixed Reasoning Workbook, together for less.", pricePence: 4900, vatIncluded: true, accessType: "lifetime", childSeats: 1, unlocks: { courseIds: ["c-11plus"], assessmentIds: elevenAssess, workbookIds: ["wb-11plus-reasoning"] }, yearGroups: [5, 6], highlights: ["Full 11+ course", "3 timed mocks", "11+ workbook", "Save £11.98 versus buying separately"], status: "live", demoPrice: true },
     { id: "prod-y6-sats", slug: "year-6-sats-pack", type: "workbook", title: "Year 6 SATs Pack", subtitle: "Coming soon", description: "Draft product, not yet live.", pricePence: 999, vatIncluded: true, accessType: "fixed_days", fixedDays: 365, childSeats: 1, unlocks: { courseIds: [], assessmentIds: [], workbookIds: [] }, yearGroups: [6], highlights: [], status: "draft", demoPrice: true },
   ];
 
@@ -306,7 +306,7 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
 
   /* ---------------- Emails & notifications ---------------- */
   const emails: EmailMessage[] = [
-    { id: "em_1", template: "welcome", to: "sarah@demo.rsc-academy.test", subject: "Welcome to RSC Digital Academy", trigger: "Account verified", sentAt: iso(-62), data: { name: "Sarah" } },
+    { id: "em_1", template: "welcome", to: "sarah@demo.rsc-academy.test", subject: "Welcome to BrightSteps", trigger: "Account verified", sentAt: iso(-62), data: { name: "Sarah" } },
     { id: "em_2", template: "payment_success", to: "sarah@demo.rsc-academy.test", subject: "Payment received: Monthly Plan", trigger: "checkout.session.completed", sentAt: iso(-58), data: { name: "Sarah", product: "Monthly Plan (2 children)", amount: "£29.98" } },
     { id: "em_3", template: "weekly_summary", to: "sarah@demo.rsc-academy.test", subject: "Ayaan and Zara's week in maths", trigger: "Weekly summary (Sunday 6pm)", sentAt: iso(-3), data: { name: "Sarah" } },
     { id: "em_4", template: "payment_failed", to: "late@demo.rsc-academy.test", subject: "Your payment didn't go through", trigger: "invoice.payment_failed", sentAt: iso(-3), data: { name: "James", amount: "£19.99", graceDays: "7" } },

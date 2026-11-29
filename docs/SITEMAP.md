@@ -5,7 +5,7 @@ All public pages share the marketing layout (`src/app/(marketing)/layout.tsx`): 
 Rule: **no two adjacent sections share a layout concept.** Each section below names its concept.
 
 ## `/` Home
-Title: "RSC Digital Academy | KS2 Maths & 11+ Maths Practice Online (UK)". Primary CTA: See plans. Secondary: How it works.
+Title: "BrightSteps by Raising Successful Children | Online Learning for Primary-Age Children". Primary CTA: See plans. Secondary: How it works.
 
 | # | Section | Layout concept |
 |---|---|---|

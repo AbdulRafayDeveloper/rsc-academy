@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Menu, X, Smile } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { publicNav } from "@/config/navigation";
+import { siteConfig } from "@/config/site";
 import { buttonVariants } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +44,7 @@ export function SiteHeader() {
       )}
     >
       <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center gap-6 px-5 sm:px-8">
-        <Link href="/" aria-label="RSC Digital Academy home" className="shrink-0">
+        <Link href="/" aria-label={`${siteConfig.fullName} home`} className="shrink-0">
           <Logo />
         </Link>
         <nav aria-label="Main" className="hidden lg:block">

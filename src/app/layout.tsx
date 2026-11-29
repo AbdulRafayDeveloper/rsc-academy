@@ -27,15 +27,15 @@ const lexend = Lexend({
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
-    default: `${siteConfig.name} | Online KS2 & 11+ Maths for UK Families`,
+    default: `${siteConfig.fullName} | Online Learning for Primary-Age Children`,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
-  applicationName: siteConfig.name,
+  applicationName: siteConfig.fullName,
   openGraph: {
     type: "website",
     locale: "en_GB",
-    siteName: siteConfig.name,
+    siteName: siteConfig.fullName,
   },
   twitter: { card: "summary_large_image" },
 };

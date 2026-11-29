@@ -1,14 +1,18 @@
 /**
- * Every brand string lives here so the final name
- * ("Raising Successful Children" vs "Access with Ease") can be swapped in one place.
+ * Every brand string lives here so the brand can be changed in one place.
+ * Product brand: "BrightSteps by Raising Successful Children" (confirmed by Shola).
+ * Project name (discovery and project materials): "Raising Successful Children Online Academy".
  */
 export const siteConfig = {
-  name: "RSC Digital Academy",
-  shortName: "RSC Academy",
+  name: "BrightSteps",
+  shortName: "BrightSteps",
   parentBrand: "Raising Successful Children",
+  /** Full brand line for titles, logo and footers. */
+  fullName: "BrightSteps by Raising Successful Children",
+  projectName: "Raising Successful Children Online Academy",
   tagline: "Maths that clicks, at home.",
   description:
-    "Online KS2 maths for Years 3 to 5 and 11+ maths preparation. Buy just one workbook, a mock pack or a full plan. Auto-marked tests, topic-by-topic progress for parents.",
+    "An online learning platform that helps primary-age children build core skills, grow in confidence and prepare for secondary school.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   demoMode: (process.env.NEXT_PUBLIC_DEMO_MODE ?? "true") === "true",
   supportEmail: "support@example.com", // placeholder — see docs/OPEN_ITEMS.md

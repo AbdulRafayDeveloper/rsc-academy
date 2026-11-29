@@ -26,13 +26,13 @@ export function Logo({ className, mono, compact }: { className?: string; mono?: 
       <LogoMark mono={mono} />
       {!compact && (
         <span className={cn("flex flex-col leading-none", mono ? "text-white" : "text-ink")}>
-          <span className="font-display text-[1.15rem] font-extrabold tracking-tight">RSC Academy</span>
-          <span className={cn("text-[10px] font-semibold uppercase tracking-[0.18em]", mono ? "text-white/70" : "text-slate")}>
-            Digital maths
+          <span className="font-display text-[1.15rem] font-extrabold tracking-tight">{siteConfig.name}</span>
+          <span className={cn("text-[10px] font-semibold uppercase tracking-[0.08em]", mono ? "text-white/70" : "text-slate")}>
+            by {siteConfig.parentBrand}
           </span>
         </span>
       )}
-      <span className="sr-only">{siteConfig.name}</span>
+      <span className="sr-only">{siteConfig.fullName}</span>
     </span>
   );
 }

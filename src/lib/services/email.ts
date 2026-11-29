@@ -5,7 +5,7 @@ import { uid } from "@/lib/utils";
 import { nowISO } from "@/lib/demo-db/clock";
 
 export const EMAIL_SUBJECTS: Record<EmailTemplateId, string> = {
-  welcome: "Welcome to RSC Digital Academy",
+  welcome: "Welcome to BrightSteps",
   verify_email: "Please confirm your email address",
   password_reset: "Reset your password",
   payment_success: "Payment received",

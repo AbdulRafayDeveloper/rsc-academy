@@ -95,7 +95,7 @@ function header(title, label) {
   return [
     { rect: [0, 792, 595, 50], color: INDIGO },
     { circle: [555, 817, 10], color: SUN },
-    { text: "RSC Digital Academy", x: 40, y: 811, size: 14, bold: true, color: [1, 1, 1] },
+    { text: "BrightSteps by Raising Successful Children", x: 40, y: 811, size: 14, bold: true, color: [1, 1, 1] },
     { text: `${title}  |  ${label}`, x: 230, y: 811, size: 10, color: [1, 1, 1] },
     { text: "Demo workbook - sample content for the prototype. Please do not distribute.", x: 40, y: 30, size: 8, color: SLATE },
   ];
@@ -108,7 +108,7 @@ function workbookPdf({ title, year, intro, questions }) {
     { circle: [80, 120, 70], color: CORAL },
     { line: [60, 520, 300, 560], color: INDIGO, width: 6 },
     { line: [60, 500, 360, 500], color: CORAL, width: 6 },
-    { text: "RSC Digital Academy", x: 60, y: 720, size: 18, bold: true, color: INDIGO },
+    { text: "BrightSteps", x: 60, y: 720, size: 18, bold: true, color: INDIGO },
     { text: "by Raising Successful Children", x: 60, y: 700, size: 11, color: SLATE },
     { text: title, x: 60, y: 440, size: 28, bold: true, color: INK },
     { text: year, x: 60, y: 410, size: 14, color: SLATE },

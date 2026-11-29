@@ -1,7 +1,7 @@
 # SEO checklist
 
 ## Implemented
-- [x] `metadataBase` from `NEXT_PUBLIC_SITE_URL` (default `http://localhost:3000`), title template `%s | RSC Digital Academy` (root layout).
+- [x] `metadataBase` from `NEXT_PUBLIC_SITE_URL` (default `http://localhost:3000`), title template `%s | BrightSteps` (root layout).
 - [x] Unique title + description per public page, written for UK intent (e.g. "KS2 Maths Courses, 11+ Mock Tests & Workbooks", "Free Sample Maths Lesson").
 - [x] Canonical URL on every public page (`alternates.canonical`).
 - [x] `lang="en-GB"`, Open Graph locale `en_GB`, Twitter `summary_large_image`.
@@ -16,7 +16,7 @@
 
 ## Needs the real domain / real data before launch
 - [ ] Set `NEXT_PUBLIC_SITE_URL` to the production domain (affects canonical, sitemap, OG and JSON-LD URLs).
-- [ ] Confirm final brand name ("Raising Successful Children" vs "Access with Ease") in `src/config/site.ts`; regenerate icons if the logo changes (`node scripts/brand-icons.mjs`).
+- [x] Final brand name confirmed: "BrightSteps by Raising Successful Children" (`src/config/site.ts`); regenerate icons if the logo changes (`node scripts/brand-icons.mjs`).
 - [ ] **Confirm real prices** before keeping `Product`/`Offer` JSON-LD (currently demo prices, see TODO in `src/app/(marketing)/courses/[slug]/page.tsx`).
 - [ ] Real support/safeguarding emails (placeholders `support@example.com`, `safeguarding@example.com`).
 - [ ] Register in Google Search Console and Bing Webmaster Tools; submit the sitemap.

@@ -19,7 +19,7 @@ export function Hero() {
           <Reveal>
             <p className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-primary">
               <span className="inline-block size-2 rounded-full bg-mint" aria-hidden />
-              KS2 maths (Years 3 to 5) &amp; 11+ preparation
+              {siteConfig.fullName}
             </p>
           </Reveal>
           <Reveal delay={0.05}>
@@ -34,8 +34,11 @@ export function Hero() {
           </Reveal>
           <Reveal delay={0.12}>
             <p className="mt-7 max-w-xl text-lg leading-relaxed text-slate sm:text-xl">
-              Short video lessons, auto-marked quizzes and timed 11+ mocks for your child, with a clear topic-by-topic view for you.
-              Buy <strong className="font-semibold text-ink">just one workbook</strong> or the whole year.
+              {siteConfig.description}
+            </p>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-slate">
+              Short video lessons, auto-marked quizzes and courses such as <strong className="font-semibold text-ink">11+ Preparation</strong>,
+              with a clear topic-by-topic view for parents. Buy just one workbook or the whole year.
             </p>
           </Reveal>
           <Reveal delay={0.18}>

@@ -85,7 +85,7 @@ const MAP: Record<CourseKey, { title: string; year: YearGroup | "11plus"; colour
     ],
   },
   "11plus": {
-    title: "11+ Maths Made Easy",
+    title: "11+ Preparation",
     year: "11plus",
     colour: "primary",
     description: "Mixed reasoning, word problems and exam technique for 11+ maths papers, with three timed mock exams.",

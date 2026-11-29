@@ -70,7 +70,7 @@ export function Shelf() {
             Buy only what <span className="italic text-coral-text">you</span> need.
           </h2>
           <p className="max-w-xl text-lg text-slate">
-            Most 11+ sites sell one big subscription. We sell the parts too: a single workbook, a pack of mocks, or one course. Take a plan only
+            Most learning sites sell one big subscription. We sell the parts too: a single workbook, a pack of mocks, or one course. Take a plan only
             if you want everything.
           </p>
         </div>

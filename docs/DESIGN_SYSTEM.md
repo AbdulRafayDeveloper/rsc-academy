@@ -1,4 +1,4 @@
-# Design system: RSC Digital Academy
+# Design system: BrightSteps by Raising Successful Children
 
 Live reference: `/design-system` (noindex). Tokens live in `src/app/globals.css`; primitives in `src/components/ui/index.tsx` (client) and `src/components/ui/variants.ts` (server-safe `buttonVariants`); brand art in `src/components/brand/index.tsx`.
 

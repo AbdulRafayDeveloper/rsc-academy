@@ -1,5 +1,5 @@
 /* =====================================================================
-   RSC Digital Academy — domain types (shared contract for every panel)
+   BrightSteps — domain types (shared contract for every panel)
    All timestamps are ISO strings. All money is in pence (integer).
    ===================================================================== */
 

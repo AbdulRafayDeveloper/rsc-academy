@@ -6,7 +6,7 @@ Everything below is a placeholder or an undecided business choice in the prototy
 
 | Item | Current value in the demo | Where to change | Decision needed |
 |---|---|---|---|
-| Product name | **RSC Digital Academy** (by Raising Successful Children) | `src/config/site.ts` | "Raising Successful Children" vs "Access with Ease" |
+| Product name | **BrightSteps by Raising Successful Children** (confirmed by Shola). Project name: Raising Successful Children Online Academy | `src/config/site.ts` | Resolved |
 | Logo, mascot (Fenn the fox), avatars | Original SVGs made for the prototype | `src/components/brand/`, `public/brand/` | Approve or replace with a brand agency's artwork |
 | Founder story and photo | Placeholders on About | About page | Real story and approved wording from Shola |
 
