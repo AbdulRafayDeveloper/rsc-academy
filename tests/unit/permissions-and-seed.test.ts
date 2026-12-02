@@ -8,7 +8,7 @@ describe("Phase 1 admin (single role, no teacher portal)", () => {
   const db = buildSeed(Date.parse("2026-11-05T12:00:00Z"));
   it("has exactly one staff account and it is the admin", () => {
     expect(db.staff).toHaveLength(1);
-    expect(db.staff[0]).toMatchObject({ email: "admin@demo.rsc-academy.test", status: "active", mfaEnabled: true });
+    expect(db.staff[0]).toMatchObject({ email: "admin@demo.rsc-academy.test", status: "active" });
   });
   it("admin menu holds content and operations; removed pages are gone", () => {
     const hrefs = adminNav.map((i) => i.href);

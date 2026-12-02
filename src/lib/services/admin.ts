@@ -4,7 +4,6 @@
  * is signed in and writes an audit entry for every change.
  */
 import type {
-  AppSettings,
   AuditLogEntry,
   Child,
   Entitlement,
@@ -12,10 +11,8 @@ import type {
   Parent,
   Product,
   RefundRequest,
-  RevisionRule,
   StaffUser,
   Subscription,
-  Ticket,
 } from "@/types";
 import { getDB, mutateDB } from "@/lib/demo-db/store";
 import { nowISO, nowMs } from "@/lib/demo-db/clock";
@@ -329,7 +326,6 @@ export async function getParentDetail(id: string) {
         active: isEntitlementActive(db, e, now),
         productTitle: db.products.find((p) => p.id === e.productId)?.title ?? e.productId,
       })),
-    tickets: db.tickets.filter((t) => t.parentId === id),
     loginActivity: db.loginActivity.filter((l) => l.parentId === id).slice(0, 20),
     products: db.products.filter((p) => p.status === "live"),
   };
@@ -422,210 +418,6 @@ export async function unlockLearner(childId: string, reason: string) {
     db.loginActivity.unshift({ id: uid("la"), childId, parentId: c.parentId, at: nowISO(), outcome: "unlocked", method: "parent" });
     writeAudit(db, "learner.unlock", `Learner ${c.nickname}`, `Reason: ${reason.trim()}`);
   });
-}
-
-/* ======================================================================
-   Revision rules (versioned, editable without code)
-   ====================================================================== */
-export async function listRevisionRules() {
-  await latency();
-  requireAdmin();
-  const db = getDB();
-  return {
-    rules: db.revisionRules.map((r) => {
-      const topic = db.topics.find((t) => t.id === r.topicId);
-      const v = r.versions.find((x) => x.version === r.currentVersion) ?? r.versions[r.versions.length - 1];
-      return {
-        ...r,
-        topicTitle: topic?.title ?? r.topicId,
-        courseTitle: db.courses.find((c) => c.id === topic?.courseId)?.title ?? "",
-        current: v,
-        lessonTitles: v.lessonIds.map((id) => db.lessons.find((l) => l.id === id)?.title ?? id),
-        assessmentTitles: v.assessmentIds.map((id) => db.assessments.find((a) => a.id === id)?.title ?? id),
-        editorNames: Object.fromEntries(r.versions.map((x) => [x.version, db.staff.find((s) => s.id === x.editedBy)?.name ?? x.editedBy])),
-      };
-    }),
-    topics: db.topics.map((t) => ({ id: t.id, title: t.title, courseTitle: db.courses.find((c) => c.id === t.courseId)?.title ?? "" })),
-    lessons: db.lessons.filter((l) => l.status === "published").map((l) => ({ id: l.id, title: l.title, topicId: l.topicId })),
-    assessments: db.assessments
-      .filter((a) => a.status === "published" && a.kind === "quiz")
-      .map((a) => ({ id: a.id, title: a.title, topicIds: a.topicIds })),
-  };
-}
-
-export async function saveRevisionRule(input: {
-  id?: string;
-  topicId: string;
-  thresholdPct: number;
-  lessonIds: string[];
-  assessmentIds: string[];
-}) {
-  await latency();
-  const user = requireAdmin();
-  if (input.thresholdPct < 1 || input.thresholdPct > 100) throw new ServiceError("Threshold must be between 1 and 100%.");
-  if (input.lessonIds.length + input.assessmentIds.length === 0) throw new ServiceError("Pick at least one lesson or quiz to assign.");
-  let id = input.id;
-  mutateDB((db) => {
-    const topic = db.topics.find((t) => t.id === input.topicId);
-    if (id) {
-      const r = db.revisionRules.find((x) => x.id === id);
-      if (!r) throw new ServiceError("Rule not found.", "not_found");
-      const version = Math.max(...r.versions.map((v) => v.version)) + 1;
-      r.versions.push({ version, thresholdPct: input.thresholdPct, lessonIds: input.lessonIds, assessmentIds: input.assessmentIds, editedBy: user.id, editedAt: nowISO() });
-      r.currentVersion = version;
-      writeAudit(db, "revision_rule.update", `Rule ${r.id}`, `v${version}: ${topic?.title} < ${input.thresholdPct}%`);
-    } else {
-      if (db.revisionRules.some((r) => r.topicId === input.topicId))
-        throw new ServiceError("This topic already has a rule. Edit it instead.", "conflict");
-      id = uid("rr");
-      const rule: RevisionRule = {
-        id,
-        topicId: input.topicId,
-        active: true,
-        currentVersion: 1,
-        versions: [{ version: 1, thresholdPct: input.thresholdPct, lessonIds: input.lessonIds, assessmentIds: input.assessmentIds, editedBy: user.id, editedAt: nowISO() }],
-      };
-      db.revisionRules.push(rule);
-      writeAudit(db, "revision_rule.create", `Rule ${id}`, `${topic?.title} < ${input.thresholdPct}%`);
-    }
-  });
-  return id!;
-}
-
-export async function setRevisionRuleActive(id: string, active: boolean) {
-  await latency();
-  requireAdmin();
-  mutateDB((db) => {
-    const r = db.revisionRules.find((x) => x.id === id);
-    if (!r) return;
-    r.active = active;
-    writeAudit(db, active ? "revision_rule.activate" : "revision_rule.deactivate", `Rule ${id}`);
-  });
-}
-
-/* ======================================================================
-   Support tickets
-   ====================================================================== */
-export async function listTickets() {
-  await latency();
-  requireAdmin();
-  return [...getDB().tickets].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-}
-
-export async function getTicket(id: string) {
-  await latency();
-  requireAdmin();
-  const db = getDB();
-  const t = db.tickets.find((x) => x.id === id);
-  if (!t) throw new ServiceError("Ticket not found.", "not_found");
-  return { ticket: t, parent: db.parents.find((p) => p.id === t.parentId) };
-}
-
-export async function replyTicket(id: string, text: string, close: boolean) {
-  await latency();
-  const user = requireAdmin();
-  if (text.trim().length < 2) throw new ServiceError("Write a reply first.");
-  mutateDB((db) => {
-    const t = db.tickets.find((x) => x.id === id);
-    if (!t) throw new ServiceError("Ticket not found.", "not_found");
-    t.messages.push({ id: uid("m"), from: "staff", authorName: `${user.name.split(" ")[0]} (Support)`, at: nowISO(), text: text.trim() });
-    t.status = close ? "closed" : "awaiting_parent";
-    sendEmail(db, {
-      template: "ticket_reply",
-      to: t.contactEmail,
-      trigger: `Reply on ${t.number}`,
-      subject: `Re: ${t.subject} [${t.number}]`,
-      data: { name: t.contactName.split(" ")[0], ticket: t.number, subject: t.subject, reply: text.trim() },
-      actionUrl: t.parentId ? `/parent/support/${t.id}` : undefined,
-    });
-    if (t.parentId)
-      db.notifications.unshift({
-        id: uid("n"),
-        parentId: t.parentId,
-        kind: "support",
-        title: `New reply on ${t.number}`,
-        body: text.trim().slice(0, 120),
-        at: nowISO(),
-        read: false,
-        href: `/parent/support/${t.id}`,
-      });
-    writeAudit(db, close ? "ticket.reply_close" : "ticket.reply", `Ticket ${t.number}`, t.subject);
-  });
-}
-
-export async function setTicketStatus(id: string, status: Ticket["status"]) {
-  await latency();
-  requireAdmin();
-  mutateDB((db) => {
-    const t = db.tickets.find((x) => x.id === id);
-    if (!t) return;
-    t.status = status;
-    writeAudit(db, status === "closed" ? "ticket.close" : "ticket.reopen", `Ticket ${t.number}`);
-  });
-}
-
-/* ======================================================================
-   Settings, backups, security
-   ====================================================================== */
-export async function getSettings() {
-  await latency();
-  requireAdmin();
-  const db = getDB();
-  return { settings: db.settings, webhookEvents: db.webhookEvents.slice(-50).reverse() };
-}
-
-export async function updateSettings(patch: Partial<Pick<AppSettings, "vatRatePct" | "gracePeriodDays" | "pinLockoutCount">>) {
-  await latency();
-  requireAdmin();
-  if (patch.vatRatePct !== undefined && (patch.vatRatePct < 0 || patch.vatRatePct > 50)) throw new ServiceError("VAT must be between 0 and 50%.");
-  if (patch.gracePeriodDays !== undefined && (patch.gracePeriodDays < 1 || patch.gracePeriodDays > 30)) throw new ServiceError("Grace period must be 1 to 30 days.");
-  if (patch.pinLockoutCount !== undefined && (patch.pinLockoutCount < 3 || patch.pinLockoutCount > 10)) throw new ServiceError("PIN lockout must be 3 to 10 attempts.");
-  mutateDB((db) => {
-    const changes = Object.entries(patch)
-      .filter(([k, v]) => db.settings[k as keyof AppSettings] !== v)
-      .map(([k, v]) => `${k}: ${String(db.settings[k as keyof AppSettings])} → ${String(v)}`);
-    Object.assign(db.settings, patch);
-    if (changes.length) writeAudit(db, "settings.update", "Settings", changes.join("; "));
-  });
-}
-
-export async function updateSecurity(patch: Pick<AppSettings, "mfaRequiredForStaff">) {
-  await latency();
-  requireAdmin();
-  mutateDB((db) => {
-    db.settings.mfaRequiredForStaff = patch.mfaRequiredForStaff;
-    writeAudit(db, "security.update", "Security", `MFA required for staff: ${patch.mfaRequiredForStaff ? "on" : "off"}`);
-  });
-}
-
-export async function runBackup() {
-  await latency(500, 900);
-  requireAdmin();
-  mutateDB((db) => {
-    db.settings.lastBackupAt = nowISO();
-    writeAudit(db, "backup.run", "Backups", "Manual backup completed (demo)");
-  });
-}
-
-/** Demo restore test: snapshots the db, "restores" it into a scratch copy and verifies record counts. */
-export async function testRestore() {
-  await latency(800, 1400);
-  requireAdmin();
-  const snapshot = JSON.stringify(getDB());
-  const restored = JSON.parse(snapshot) as ReturnType<typeof getDB>;
-  const db = getDB();
-  const checks = (["parents", "children", "orders", "entitlements", "attempts", "questions", "auditLog"] as const).map((k) => ({
-    table: k,
-    expected: db[k].length,
-    restored: restored[k].length,
-  }));
-  const passed = checks.every((c) => c.expected === c.restored);
-  mutateDB((d) => {
-    d.settings.lastRestoreTestAt = nowISO();
-    d.settings.lastRestoreTestResult = passed ? "passed" : "failed";
-    writeAudit(d, "backup.restore_test", "Backups", `Restore test ${passed ? "passed" : "failed"} (${checks.length} tables checked)`);
-  });
-  return { passed, checks, bytes: snapshot.length };
 }
 
 /* ======================================================================

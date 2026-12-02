@@ -223,57 +223,6 @@ export function processWebhookEvent(db: DemoDB, evt: WebhookInput): string {
 
 export const newEventId = () => `evt_demo_${Math.random().toString(36).slice(2, 12)}`;
 
-/** Admin webhook simulator. Reuse `duplicateOf` to replay the same event ID. */
-export async function simulateWebhook(
-  type: WebhookType,
-  opts: { parentEmail?: string; orderId?: string; subscriptionId?: string; duplicateOf?: string } = {},
-): Promise<{ eventId: string; result: string }> {
-  await latency();
-  requireStaff();
-  const db = getDB();
-  let payload: Record<string, unknown> = {};
-  let eventId = opts.duplicateOf ?? newEventId();
-  if (opts.duplicateOf) {
-    const prev = db.webhookEvents.find((e) => e.id === opts.duplicateOf);
-    if (!prev) throw new ServiceError("No event with that ID to replay.", "not_found");
-    payload = prev.payload;
-    type = prev.type;
-  } else {
-    const parent = opts.parentEmail ? db.parents.find((p) => p.email === opts.parentEmail) : undefined;
-    const sub = opts.subscriptionId
-      ? db.subscriptions.find((s) => s.id === opts.subscriptionId)
-      : db.subscriptions.find((s) => s.parentId === parent?.id && s.status !== "cancelled");
-    if (type === "checkout.session.completed") {
-      let order = opts.orderId ? db.orders.find((o) => o.id === opts.orderId) : undefined;
-      if (!order) {
-        // create a pending order for the parent for the cheapest workbook
-        const p = parent ?? db.parents.find((x) => x.email === "new@demo.rsc-academy.test")!;
-        const prod = db.products.find((x) => x.type === "workbook" && x.status === "live")!;
-        const id = uid("ord");
-        mutateDB((d) => {
-          d.orders.unshift({ id, number: `RSC-${10001 + d.orders.length}`, parentId: p.id, productId: prod.id, extraSeats: 0, amountPence: prod.pricePence, status: "pending", createdAt: nowISO(), stripeSessionId: `cs_demo_${id}`, events: [{ at: nowISO(), type: "checkout.created", note: "Webhook simulator" }] });
-        });
-        order = getDB().orders.find((o) => o.id === id)!;
-      }
-      payload = { orderId: order.id };
-    } else if (type === "charge.refunded") {
-      const order = opts.orderId ? db.orders.find((o) => o.id === opts.orderId) : db.orders.find((o) => o.status === "paid" && (!parent || o.parentId === parent.id));
-      if (!order) throw new ServiceError("No paid order found to refund.", "not_found");
-      payload = { orderId: order.id, reason: "Webhook simulator" };
-    } else {
-      if (!sub) throw new ServiceError("No subscription found for that parent.", "not_found");
-      payload = { subscriptionId: sub.id };
-    }
-    eventId = newEventId();
-  }
-  let result = "";
-  mutateDB((d) => {
-    result = processWebhookEvent(d, { id: eventId, type, payload });
-    writeAudit(d, "webhook.simulate", `Event ${eventId}`, `${type}: ${result}`);
-  });
-  return { eventId, result };
-}
-
 /** Admin refund (M12.1, flow F): removes access immediately via the refund webhook. */
 export async function refundOrder(orderId: string, reason: string) {
   await latency();

@@ -58,8 +58,8 @@ export function AppShell({ panel, children }: { panel: Panel; children: React.Re
   const parent = session.kind === "parent" ? db.parents.find((p) => p.id === session.parentId) : undefined;
   const items: NavItem[] = panel === "parent" ? parentNav : adminNav;
 
-  // ---- guard (single Admin role: any signed-in staff account with MFA may use the whole admin panel)
-  const permitted = panel === "parent" ? session.kind === "parent" : !!staff && session.kind === "staff" && session.mfaPassed;
+  // ---- guard (single Admin role: any signed-in staff account may use the whole admin panel)
+  const permitted = panel === "parent" ? session.kind === "parent" : !!staff && session.kind === "staff";
 
   React.useEffect(() => {
     if (!hydrated) return;
@@ -67,12 +67,9 @@ export function AppShell({ panel, children }: { panel: Panel; children: React.Re
       router.replace(panel === "parent" ? `/login?next=${encodeURIComponent(pathname)}` : `/staff/login?next=${encodeURIComponent(pathname)}`);
       return;
     }
-    if (session.kind === "staff" && !session.mfaPassed) {
-      router.replace("/staff/mfa");
-    }
   }, [hydrated, session, pathname, panel, router]);
 
-  if (!hydrated || session.kind === "none" || (session.kind === "staff" && !session.mfaPassed)) {
+  if (!hydrated || session.kind === "none") {
     return (
       <div className="min-h-dvh bg-lavender p-8">
         <PageSkeleton />

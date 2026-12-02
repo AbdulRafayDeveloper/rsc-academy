@@ -4,17 +4,16 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useService } from "@/lib/hooks";
 import { getReport } from "@/lib/services/reports";
-import { listOrders, listTickets } from "@/lib/services/admin";
+import { listOrders } from "@/lib/services/admin";
 import { Badge, ErrorState, Figure, FigureRow, NativeSelect, PageHeader, PageSkeleton, SectionTitle } from "@/components/ui";
 import { MultiLine, RevenueArea } from "@/components/admin/lazy-charts";
-import { OrderStatusBadge, TicketStatusBadge } from "@/components/admin/common";
-import { formatDate, formatGBP } from "@/lib/utils";
+import { OrderStatusBadge } from "@/components/admin/common";
+import { formatGBP } from "@/lib/utils";
 
 export default function AdminDashboard() {
   const [range, setRange] = React.useState(56);
   const report = useService(() => getReport(range), [range]);
   const orders = useService(listOrders);
-  const tickets = useService(listTickets);
 
   if (report.error) return <ErrorState error={report.error} onRetry={report.reload} />;
   if (report.loading || !report.data) return <PageSkeleton rows={6} />;
@@ -25,7 +24,7 @@ export default function AdminDashboard() {
       <PageHeader
         eyebrow="Admin Console"
         title="Dashboard"
-        description="Accounts, subscriptions, revenue and support at a glance. All figures are demo data."
+        description="Accounts, subscriptions and revenue at a glance. All figures are demo data."
         actions={
           <NativeSelect aria-label="Date range" value={range} onChange={(e) => setRange(Number(e.target.value))} className="h-10 w-auto">
             <option value={28}>Last 4 weeks</option>
@@ -46,7 +45,7 @@ export default function AdminDashboard() {
         <Figure label="New sign-ups" value={r.totals.signups} hint="parents" />
         <Figure label="Active subscriptions" value={r.totals.activeSubs} hint={`${r.totals.graceSubs} in grace period`} tone="good" />
         <Figure label="Failed payments" value={r.totals.failedPayments} tone={r.totals.failedPayments ? "warn" : "default"} hint="in range" />
-        <Figure label="Open tickets" value={r.totals.openTickets} tone={r.totals.openTickets ? "warn" : "default"} hint={`${r.totals.pendingRefunds} refund request${r.totals.pendingRefunds === 1 ? "" : "s"}`} />
+        <Figure label="Refund requests" value={r.totals.pendingRefunds} tone={r.totals.pendingRefunds ? "warn" : "default"} hint="waiting for a decision" />
       </FigureRow>
 
       <div className="grid gap-10 xl:grid-cols-5">
@@ -98,41 +97,25 @@ export default function AdminDashboard() {
             ))}
           </ul>
         </section>
-        <section aria-labelledby="tickets-h">
+        <section aria-labelledby="content-h">
           <SectionTitle
             action={
-              <Link href="/admin/support" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
-                Inbox <ArrowRight className="size-4" aria-hidden />
+              <Link href="/admin/courses" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+                Courses <ArrowRight className="size-4" aria-hidden />
               </Link>
             }
           >
-            <span id="tickets-h">Support needing a reply</span>
+            <span id="content-h">Content</span>
           </SectionTitle>
-          <ul className="divide-y divide-line">
-            {(tickets.data ?? [])
-              .filter((t) => t.status === "open")
-              .slice(0, 6)
-              .map((t) => (
-                <li key={t.id}>
-                  <Link href={`/admin/support/${t.id}`} className="flex items-center gap-3 py-2.5 hover:text-primary">
-                    <span className="w-16 shrink-0 font-mono text-xs text-slate">{t.number}</span>
-                    <span className="min-w-0 flex-1 truncate text-sm">
-                      <span className="font-semibold">{t.contactName}</span> · {t.subject}
-                    </span>
-                    <span className="text-xs text-slate">{formatDate(t.createdAt)}</span>
-                    <TicketStatusBadge status={t.status} />
-                  </Link>
-                </li>
-              ))}
-            {(tickets.data ?? []).filter((t) => t.status === "open").length === 0 && <li className="py-6 text-sm text-slate">No open tickets. Nice.</li>}
-          </ul>
-          {r.totals.draftContent > 0 && (
-            <p className="mt-4 text-sm text-slate">
+          {r.totals.draftContent > 0 ? (
+            <p className="text-sm text-slate">
               <Badge tone="info">{r.totals.draftContent}</Badge> content item{r.totals.draftContent === 1 ? "" : "s"} saved as draft, not yet published.{" "}
-              <Link href="/admin/questions" className="font-semibold text-primary hover:underline">
-                Open content
+              <Link href="/admin/questions?status=draft" className="font-semibold text-primary hover:underline">
+                Open drafts
               </Link>
             </p>
+          ) : (
+            <p className="text-sm text-slate">Everything is published.</p>
           )}
         </section>
       </div>

@@ -5,7 +5,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 
-type Kind = "none" | "parent" | "child" | "staff" | "staff_pending";
+type Kind = "none" | "parent" | "child" | "staff";
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -19,7 +19,6 @@ export function proxy(request: NextRequest) {
   }
 
   if (/^\/admin(\/|$)/.test(pathname)) {
-    if (kind === "staff_pending") return to(`/staff/mfa?next=${next}`);
     if (kind !== "staff") return to(`/staff/login?next=${next}`);
   }
 

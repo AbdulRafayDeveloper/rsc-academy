@@ -59,7 +59,6 @@ export interface StaffUser {
   name: string;
   email: string;
   passwordHash: string;
-  mfaEnabled: boolean;
   status: "active" | "invited" | "disabled";
   lastLoginAt?: ISO;
 }
@@ -68,7 +67,7 @@ export type Session =
   | { kind: "none" }
   | { kind: "parent"; parentId: ID; parentUnlockedAt?: ISO }
   | { kind: "child"; childId: ID; parentId: ID }
-  | { kind: "staff"; staffId: ID; mfaPassed: boolean };
+  | { kind: "staff"; staffId: ID };
 
 /* ---------- Catalogue & commerce ---------- */
 export type ProductType = "workbook" | "mock_pack" | "course" | "bundle" | "plan";
@@ -396,26 +395,6 @@ export interface AuditLogEntry {
   detail?: string;
 }
 
-export interface TicketMessage {
-  id: ID;
-  from: "parent" | "staff";
-  authorName: string;
-  at: ISO;
-  text: string;
-}
-export interface Ticket {
-  id: ID;
-  number: string;
-  parentId?: ID;
-  contactName: string;
-  contactEmail: string;
-  subject: string;
-  category: "general" | "billing" | "technical" | "content" | "refund";
-  status: "open" | "awaiting_parent" | "closed";
-  createdAt: ISO;
-  messages: TicketMessage[];
-}
-
 export interface RefundRequest {
   id: ID;
   parentId: ID;
@@ -440,7 +419,7 @@ export type EmailTemplateId =
   | "weekly_summary"
   | "grace_reminder"
   | "access_paused"
-  | "ticket_reply";
+  | "account_message";
 
 export interface EmailMessage {
   id: ID;
@@ -456,7 +435,7 @@ export interface EmailMessage {
 export interface Notification {
   id: ID;
   parentId: ID;
-  kind: "result" | "payment" | "renewal" | "summary" | "support" | "account";
+  kind: "result" | "payment" | "renewal" | "summary" | "account";
   title: string;
   body: string;
   at: ISO;
@@ -498,7 +477,6 @@ export interface AppSettings {
   lastBackupAt: ISO;
   lastRestoreTestAt?: ISO;
   lastRestoreTestResult?: "passed" | "failed";
-  mfaRequiredForStaff: boolean;
 }
 
 /* ---------- The whole demo database ---------- */
@@ -529,7 +507,6 @@ export interface DemoDB {
   revisionRules: RevisionRule[];
   recommendations: Recommendation[];
   auditLog: AuditLogEntry[];
-  tickets: Ticket[];
   refunds: RefundRequest[];
   emails: EmailMessage[];
   notifications: Notification[];

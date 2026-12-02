@@ -6,14 +6,14 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import { ArrowRight, KeyRound } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button, DemoTag, Field, Input } from "@/components/ui";
 import { StaffAuthFrame } from "@/components/content/staff-auth-frame";
 import { demoSignIn, staffLogin, syncSessionCookie } from "@/lib/services/auth";
 import { useHydrated, useSession } from "@/lib/hooks";
 import { useDemoStore } from "@/lib/demo-db/store";
 import { siteConfig } from "@/config/site";
-import { STAFF_MFA_CODE, DEMO_PASSWORD } from "@/lib/demo-db/seed";
+import { DEMO_PASSWORD } from "@/lib/demo-db/seed";
 
 const schema = z.object({
   email: z.string().trim().email("Enter a valid email address"),
@@ -44,7 +44,7 @@ function StaffLoginInner() {
     if (!hydrated) return;
     if (session.kind === "staff") {
       syncSessionCookie();
-      window.location.replace(session.mfaPassed ? (next ?? "/admin") : `/staff/mfa${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+      window.location.replace(next ?? "/admin");
     }
   }, [hydrated, session, next, router]);
 
@@ -52,7 +52,7 @@ function StaffLoginInner() {
     setFormError(undefined);
     try {
       await staffLogin(v.email, v.password);
-      window.location.assign(`/staff/mfa${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+      window.location.assign(next ?? "/admin");
     } catch (e) {
       setFormError((e as Error).message);
     }
@@ -62,20 +62,20 @@ function StaffLoginInner() {
     setDemoBusy(email);
     await demoSignIn({ kind: "staff", email });
     const u = staff.find((s) => s.email === email);
-    toast.success(`Signed in as ${u?.name} (MFA simulated for the demo)`);
+    toast.success(`Signed in as ${u?.name}`);
     window.location.assign(next ?? "/admin");
   };
 
   return (
     <StaffAuthFrame
-      title="Staff sign-in"
-      intro="For BrightSteps administrators. Every admin sign-in needs a 6-digit security code."
+      title="Admin sign-in"
+      intro="For BrightSteps administrators. Sign in with your email and password."
       aside={
         <>
           <p className="font-display text-3xl font-bold leading-tight">
-            No content goes live
+            Lessons, quizzes
             <br />
-            without a second check.
+            and subscriptions in one place.
           </p>
           <p className="mt-3 max-w-sm text-white/70">Manage content, accounts and subscriptions. Every action lands in the audit log.</p>
         </>
@@ -94,7 +94,7 @@ function StaffLoginInner() {
           </p>
         )}
         <Button type="submit" size="lg" loading={formState.isSubmitting}>
-          Continue <ArrowRight className="size-4" aria-hidden />
+          Sign in <ArrowRight className="size-4" aria-hidden />
         </Button>
       </form>
 
@@ -102,16 +102,12 @@ function StaffLoginInner() {
         <section aria-labelledby="demo-staff" className="mt-10 border-t border-line pt-6">
           <div className="flex items-center gap-2">
             <h2 id="demo-staff" className="font-semibold text-ink">
-              Demo staff accounts
+              Demo admin account
             </h2>
             <DemoTag />
           </div>
           <p className="mt-1 text-sm text-slate">
-            Password <code className="rounded bg-lavender px-1">{DEMO_PASSWORD}</code> · security code{" "}
-            <code className="rounded bg-lavender px-1 font-semibold text-ink">
-              <KeyRound className="mr-1 inline size-3.5" aria-hidden />
-              {STAFF_MFA_CODE}
-            </code>
+            Password <code className="rounded bg-lavender px-1">{DEMO_PASSWORD}</code>
           </p>
           <ul className="mt-3 divide-y divide-line">
             {DEMO_STAFF.map((d) => {

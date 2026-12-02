@@ -8,7 +8,7 @@ import { useService } from "@/lib/hooks";
 import { getParentDetail, grantAccess, revokeAccess } from "@/lib/services/admin";
 import { Badge, Button, Checkbox, ErrorState, Field, Input, NativeSelect, PageHeader, PageSkeleton, SectionTitle } from "@/components/ui";
 import { Avatar } from "@/components/brand";
-import { BackLink, DL, OrderStatusBadge, ReasonDialog, SubStatusBadge, TicketStatusBadge } from "@/components/admin/common";
+import { BackLink, DL, OrderStatusBadge, ReasonDialog, SubStatusBadge } from "@/components/admin/common";
 import { formatDate, formatDateTime, formatGBP } from "@/lib/utils";
 
 export default function ParentDetailPage() {
@@ -20,7 +20,7 @@ export default function ParentDetailPage() {
 
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (loading || !data) return <PageSkeleton rows={8} />;
-  const { parent, children, orders, subscriptions, entitlements, tickets, loginActivity, products } = data;
+  const { parent, children, orders, subscriptions, entitlements, loginActivity, products } = data;
 
   return (
     <>
@@ -159,20 +159,6 @@ export default function ParentDetailPage() {
                 />
               ))
             )}
-          </section>
-          <section>
-            <SectionTitle>Support tickets</SectionTitle>
-            <ul className="space-y-2 text-sm">
-              {tickets.map((t) => (
-                <li key={t.id} className="flex items-center justify-between gap-2">
-                  <Link href={`/admin/support/${t.id}`} className="truncate text-primary hover:underline">
-                    {t.number} · {t.subject}
-                  </Link>
-                  <TicketStatusBadge status={t.status} />
-                </li>
-              ))}
-              {tickets.length === 0 && <li className="text-slate">None.</li>}
-            </ul>
           </section>
           <section>
             <SectionTitle>Child login activity</SectionTitle>

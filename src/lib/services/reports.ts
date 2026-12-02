@@ -1,12 +1,11 @@
 "use client";
 /**
- * Reports (M12.5): revenue, sign-ups, active subscriptions, usage, completion.
- * CSV export is admin only and every export is written to the audit log.
+ * Dashboard figures: accounts, revenue, sign-ups, subscriptions, learning activity.
+ * Also holds small CSV helpers used by the demo feedback export.
  */
-import { getDB, mutateDB } from "@/lib/demo-db/store";
+import { getDB } from "@/lib/demo-db/store";
 import { nowMs } from "@/lib/demo-db/clock";
 import { latency } from "./_base";
-import { writeAudit } from "./audit";
 import { requireAdmin } from "./admin";
 import { subscriptionGivesAccess } from "./entitlements";
 
@@ -103,7 +102,6 @@ export async function getReport(rangeDays = 56) {
       activeSubs,
       failedPayments: db.payments.filter((p) => p.status === "failed" && inRange(p.at)).length,
       graceSubs: db.subscriptions.filter((s) => s.status === "past_due_grace").length,
-      openTickets: db.tickets.filter((t) => t.status !== "closed").length,
       attempts: db.attempts.filter((a) => inRange(a.submittedAt ?? a.startedAt)).length,
       lessonsCompleted: db.lessonProgress.filter((l) => inRange(l.completedAt)).length,
       pendingRefunds: db.refunds.filter((r) => r.status === "pending").length,
@@ -121,8 +119,6 @@ export async function getReport(rangeDays = 56) {
   };
 }
 
-export type ReportKind = "sales" | "signups" | "subscriptions" | "usage" | "completion";
-
 const csvCell = (v: unknown) => {
   const s = String(v ?? "");
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -132,41 +128,6 @@ export const toCsv = (rows: Record<string, unknown>[]) => {
   const head = Object.keys(rows[0]);
   return [head.join(","), ...rows.map((r) => head.map((h) => csvCell(r[h])).join(","))].join("\n");
 };
-
-/** CSV export (admin). Every export is recorded in the audit log. */
-export async function exportReportCsv(kind: ReportKind): Promise<{ filename: string; csv: string }> {
-  await latency();
-  requireAdmin();
-  const db = getDB();
-  let rows: Record<string, unknown>[] = [];
-  switch (kind) {
-    case "sales":
-      rows = db.orders.map((o) => ({
-        order: o.number,
-        date: o.createdAt.slice(0, 10),
-        product: db.products.find((p) => p.id === o.productId)?.title ?? o.productId,
-        amount_gbp: (o.amountPence / 100).toFixed(2),
-        status: o.status,
-      }));
-      break;
-    case "signups":
-      rows = db.parents.map((p) => ({ parent_id: p.id, signed_up: p.createdAt.slice(0, 10), verified: p.verified, children: db.children.filter((c) => c.parentId === p.id).length }));
-      break;
-    case "subscriptions":
-      rows = db.subscriptions.map((s) => ({ id: s.id, parent_id: s.parentId, status: s.status, seats: s.seats, period_end: s.currentPeriodEnd.slice(0, 10) }));
-      break;
-    case "usage":
-      rows = db.attempts.map((a) => ({ attempt: a.id, child_id: a.childId, assessment: a.assessmentId, version: a.assessmentVersion, score_pct: a.scorePct ?? "", submitted: a.submittedAt?.slice(0, 10) ?? "" }));
-      break;
-    case "completion": {
-      const r = await getReport(365);
-      rows = r.completion;
-      break;
-    }
-  }
-  mutateDB((d) => writeAudit(d, "report.export", `Report ${kind}`, `${rows.length} rows (pseudonymised IDs)`));
-  return { filename: `rsc-${kind}-${new Date(nowMs()).toISOString().slice(0, 10)}.csv`, csv: toCsv(rows) };
-}
 
 export function downloadText(filename: string, text: string, mime = "text/csv") {
   const blob = new Blob([text], { type: `${mime};charset=utf-8` });

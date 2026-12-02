@@ -22,7 +22,6 @@ import type {
   RefundRequest,
   StaffUser,
   Subscription,
-  Ticket,
 } from "@/types";
 import { hashSecret } from "../hash";
 import { mulberry32 } from "@/lib/utils";
@@ -31,7 +30,6 @@ import { buildContent } from "./content";
 
 export const SCHEMA_VERSION = 5; // v5: Phase 1 cleanup (single admin, no review/versions)
 export const DEMO_PASSWORD = "Demo@1234";
-export const STAFF_MFA_CODE = "123456";
 
 const DAY = 86_400_000;
 const ADMIN = "staff-admin";
@@ -46,7 +44,7 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
 
   /* ---------------- Staff (Phase 1: a single Admin role) ---------------- */
   const staff: StaffUser[] = [
-    { id: "staff-admin", name: "Daniel Okoro", email: "admin@demo.rsc-academy.test", passwordHash: pw, mfaEnabled: true, status: "active", lastLoginAt: iso(-1) },
+    { id: "staff-admin", name: "Daniel Okoro", email: "admin@demo.rsc-academy.test", passwordHash: pw, status: "active", lastLoginAt: iso(-1) },
   ];
 
   /* ---------------- Products (demo prices) ---------------- */
@@ -254,19 +252,7 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
     mkQ("Q-9002", "t-y5-percentages", "What is 30% of 90?", 27, "10% of 90 is 9, so 30% is 27."),
   );
 
-  /* ---------------- Support, refunds ---------------- */
-  const tickets: Ticket[] = [
-    { id: "tk_1", number: "T-1001", parentId: "p-sarah", contactName: "Sarah Khan", contactEmail: "sarah@demo.rsc-academy.test", subject: "Can Zara use the Year 4 course too?", category: "content", status: "awaiting_parent", createdAt: iso(-6), messages: [
-      { id: "m1", from: "parent", authorName: "Sarah Khan", at: iso(-6), text: "Zara is flying through Year 3. Can she try Year 4 lessons as well?" },
-      { id: "m2", from: "staff", authorName: "Priya (Support)", at: iso(-5), text: "Yes! Your Monthly Plan covers every course. Zara can open Year 4 from My Courses. Shall we close this ticket?" },
-    ] },
-    { id: "tk_2", number: "T-1002", parentId: "p-late", contactName: "James Wright", contactEmail: "late@demo.rsc-academy.test", subject: "Payment failed, card expired", category: "billing", status: "open", createdAt: iso(-2), messages: [{ id: "m3", from: "parent", authorName: "James Wright", at: iso(-2), text: "I got an email saying my payment failed. How do I update my card?" }] },
-    { id: "tk_3", number: "T-1003", parentId: "p-emma", contactName: "Emma Davies", contactEmail: "emma@demo.rsc-academy.test", subject: "Bought mock pack twice by mistake", category: "refund", status: "closed", createdAt: iso(-19), messages: [
-      { id: "m4", from: "parent", authorName: "Emma Davies", at: iso(-19), text: "The bundle already includes the mocks, so I didn't need the mock pack." },
-      { id: "m5", from: "staff", authorName: "Priya (Support)", at: iso(-18), text: "Refund approved. You'll see it on your statement within 5 to 10 working days." },
-    ] },
-    { id: "tk_4", number: "T-1004", contactName: "Visitor", contactEmail: "visitor@example.com", subject: "Do you cover Year 6?", category: "general", status: "open", createdAt: iso(-1), messages: [{ id: "m6", from: "parent", authorName: "Visitor", at: iso(-1), text: "Do you have Year 6 SATs material?" }] },
-  ];
+  /* ---------------- Refunds ---------------- */
   const refunds: RefundRequest[] = [
     { id: "rf_1", parentId: "p-emma", orderId: orders.find((o) => o.status === "refunded")!.id, reason: "Bought mock pack twice (already in bundle)", status: "approved", createdAt: iso(-19), decidedAt: iso(-18), decidedBy: ADMIN, note: "Duplicate content" },
     { id: "rf_2", parentId: "p-sarah", orderId: orders.find((o) => o.productId === "prod-wb-y5-fractions")!.id, reason: "Printed it at the centre already, didn't need the PDF", status: "pending", createdAt: iso(-1) },
@@ -286,7 +272,6 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
     { id: "n_1", parentId: "p-sarah", kind: "result", title: "Ayaan finished 11+ Mock Exam B", body: `Scored ${lastAyaan.scorePct}%. Fractions needs practice, so revision has been added.`, at: lastAyaan.submittedAt!, read: false, href: "/parent/progress/ch-ayaan" },
     { id: "n_2", parentId: "p-sarah", kind: "renewal", title: "Plan renews in 2 days", body: "Your Monthly Plan (2 children) renews soon.", at: iso(-1), read: false, href: "/parent/billing" },
     { id: "n_3", parentId: "p-sarah", kind: "summary", title: "Weekly summary sent", body: "Your weekly progress email is in your inbox.", at: iso(-3), read: true },
-    { id: "n_4", parentId: "p-sarah", kind: "support", title: "New reply on T-1001", body: "Support replied to your question about Year 4.", at: iso(-5), read: true, href: "/parent/support/tk_1" },
     { id: "n_5", parentId: "p-late", kind: "payment", title: "Payment failed", body: "We couldn't take your payment. Update your card within 7 days to keep access.", at: iso(-3), read: false, href: "/parent/billing" },
   ];
 
@@ -317,11 +302,11 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
     parents, children, loginActivity, staff, products, orders, payments, receipts, subscriptions, entitlements,
     webhookEvents: [],
     courses, strands: content.strands, topics, lessons, workbooks, lessonProgress, questions, assessments, attempts,
-    revisionRules: content.revisionRules, recommendations, auditLog, tickets, refunds, emails, notifications,
+    revisionRules: content.revisionRules, recommendations, auditLog, refunds, emails, notifications,
     dataRequests: [],
     tokens: [{ token: "tok_unverified", kind: "verify", email: "unverified@demo.rsc-academy.test", expiresAt: iso(1) }],
     feedback: [],
-    settings: { vatRatePct: 20, gracePeriodDays: 7, pinLockoutCount: 5, defaultRevisionThreshold: 60, lastBackupAt: iso(0, -6), lastRestoreTestAt: iso(-1), lastRestoreTestResult: "passed", mfaRequiredForStaff: true },
+    settings: { vatRatePct: 20, gracePeriodDays: 7, pinLockoutCount: 5, defaultRevisionThreshold: 60, lastBackupAt: iso(0, -6), lastRestoreTestAt: iso(-1), lastRestoreTestResult: "passed" },
   };
 }
 

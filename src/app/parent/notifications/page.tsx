@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { Bell, CreditCard, LifeBuoy, LineChart, Mail, RefreshCw, UserRound } from "lucide-react";
+import { Bell, CreditCard, LineChart, Mail, RefreshCw, UserRound } from "lucide-react";
 import type { Notification } from "@/types";
 import { Button, EmptyState, ErrorState, PageHeader, PageSkeleton } from "@/components/ui";
 import { useNow, useService } from "@/lib/hooks";
@@ -14,14 +14,12 @@ const KINDS: { key: Notification["kind"] | "all"; label: string }[] = [
   { key: "payment", label: "Payments" },
   { key: "renewal", label: "Renewals" },
   { key: "summary", label: "Weekly summary" },
-  { key: "support", label: "Support" },
 ];
 const ICON: Record<Notification["kind"], React.ComponentType<{ className?: string }>> = {
   result: LineChart,
   payment: CreditCard,
   renewal: RefreshCw,
   summary: Mail,
-  support: LifeBuoy,
   account: UserRound,
 };
 

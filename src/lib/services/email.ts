@@ -16,7 +16,7 @@ export const EMAIL_SUBJECTS: Record<EmailTemplateId, string> = {
   weekly_summary: "Your child's week in maths",
   grace_reminder: "Reminder: please update your card",
   access_paused: "Access paused",
-  ticket_reply: "We've replied to your support request",
+  account_message: "A message from BrightSteps",
 };
 
 export function sendEmail(

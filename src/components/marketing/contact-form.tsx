@@ -48,7 +48,7 @@ export function ContactForm() {
           Your reference is <strong className="text-ink tabular">{done}</strong>. We usually reply within one working day.
         </p>
         <p className="mt-3 flex items-center gap-2 text-sm text-slate">
-          <DemoTag /> In this demo, the request appears in the Admin Console under Support Tickets.
+          <DemoTag /> In this demo, the message is emailed to the team and shows in the Email Outbox.
         </p>
         <Button variant="outline" className="mt-6" onClick={() => setDone(null)}>
           Send another message

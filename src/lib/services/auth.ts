@@ -8,7 +8,6 @@ import { getDB, mutateDB } from "@/lib/demo-db/store";
 import { hashSecret, verifySecret } from "@/lib/demo-db/hash";
 import { nowISO, nowMs } from "@/lib/demo-db/clock";
 import { uid } from "@/lib/utils";
-import { STAFF_MFA_CODE } from "@/lib/demo-db/seed";
 import { latency, ServiceError } from "./_base";
 import { sendEmail } from "./email";
 import { writeAudit } from "./audit";
@@ -18,7 +17,7 @@ const FAMILY_CODE_KEY = "rsc-family-code";
 
 function setSessionCookie(s: Session) {
   if (typeof document === "undefined") return;
-  const kind = s.kind === "staff" ? (s.mfaPassed ? "staff" : "staff_pending") : s.kind;
+  const kind = s.kind;
   // Persist alongside the localStorage session so the proxy agrees with it after a browser restart.
   document.cookie = `rsc_session=${kind}; path=/; max-age=${60 * 60 * 24 * 30}; SameSite=Lax`;
 }
@@ -248,27 +247,17 @@ export async function childPinLogin(childId: string, pin: string, method: "who_i
   return { ok: false, attemptsLeft, locked: attemptsLeft === 0 };
 }
 
-/* ---------------- Staff (M2.3, M2.4) ---------------- */
+/* ---------------- Admin sign-in (Phase 1: email + password, no MFA) ---------------- */
 export async function staffLogin(email: string, password: string) {
   await latency();
   const u = getDB().staff.find((x) => x.email === email.trim().toLowerCase() && x.status === "active");
   if (!u || !verifySecret(password, u.passwordHash)) throw new ServiceError("Email or password is incorrect.", "unauthorised");
-  mutateDB((d) => setSession(d, { kind: "staff", staffId: u.id, mfaPassed: false }));
-  return u;
-}
-
-export async function staffVerifyMfa(code: string) {
-  await latency();
-  const s = getDB().session;
-  if (s.kind !== "staff") throw new ServiceError("Please sign in first.", "unauthorised");
-  if (code.trim() !== STAFF_MFA_CODE) throw new ServiceError("That code is not right. Try again.", "invalid");
   mutateDB((d) => {
-    setSession(d, { ...s, mfaPassed: true });
-    const u = d.staff.find((x) => x.id === s.staffId)!;
-    u.lastLoginAt = nowISO();
-    writeAudit(d, "auth.login", `Staff ${u.name}`, "Signed in with MFA");
+    setSession(d, { kind: "staff", staffId: u.id });
+    d.staff.find((x) => x.id === u.id)!.lastLoginAt = nowISO();
+    writeAudit(d, "auth.login", `Admin ${u.name}`, "Signed in");
   });
-  return "admin" as const;
+  return u;
 }
 
 /* ---------------- One-click demo sign-in ---------------- */
@@ -284,8 +273,8 @@ export async function demoSignIn(target: DemoTarget) {
     } else if (target.kind === "staff") {
       const u = db.staff.find((x) => x.email === target.email);
       if (u) {
-        setSession(d, { kind: "staff", staffId: u.id, mfaPassed: true });
-        writeAudit(d, "auth.login", `Staff ${u.name}`, "Demo one-click sign-in (MFA simulated)");
+        setSession(d, { kind: "staff", staffId: u.id });
+        writeAudit(d, "auth.login", `Admin ${u.name}`, "Demo one-click sign-in");
       }
     } else {
       const c = db.children.find((x) => x.id === target.childId);

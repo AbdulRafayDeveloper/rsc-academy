@@ -13,7 +13,6 @@ import { downloadText } from "@/lib/services/reports";
 import { useHydrated, useService } from "@/lib/hooks";
 import { useDemoStore } from "@/lib/demo-db/store";
 import { cn, formatDateTime } from "@/lib/utils";
-import { STAFF_MFA_CODE } from "@/lib/demo-db/seed";
 
 type Who = DemoTarget | { kind: "signed_out" };
 
@@ -40,8 +39,8 @@ const CHECKLIST: Scenario[] = [
   { id: "c5", tag: "#5", title: "Low diagnostic score", expected: "Revision assigned; parent sees the topic breakdown.", who: C("ch-zara"), whoLabel: "Zara (child)", start: "/learn/quizzes", steps: ["Take the Year 3 Starting Point Check and get some wrong on purpose.", "Results show the topics; weak ones (under 60%) add revision.", "Open “Revision for Me”.", "Log in as Sarah → Progress → Zara: the topic breakdown and revision are listed."] },
   { id: "c6", tag: "#6", title: "Admin fixes a wrong answer", expected: "Fix goes live at once; old attempts keep the answer they were marked with.", who: S("admin"), whoLabel: "Daniel (Admin)", start: "/admin/questions", steps: ["Open a published question, fix the answer and press Save changes.", "Children now see the fixed question in quizzes.", "Results already taken stay marked against the answer the child saw."] },
   { id: "c7", tag: "#7", title: "Access to someone else's data", expected: "Access denied.", who: C("ch-ayaan"), whoLabel: "Ayaan (child)", start: "/parent", steps: ["As a child, open /parent: “Ask a grown-up”.", "As a parent, open /admin: you are sent to the admin sign-in.", "Admin → Audit Log shows who changed what."] },
-  { id: "c8", tag: "#8", title: "Failed payment / webhook sent twice", expected: "No duplicate order, no wrong access.", who: S("admin"), whoLabel: "Daniel (Admin)", start: "/admin/settings#webhooks", steps: ["Webhook simulator → “Payment completed” → Send the same event twice.", "The second delivery is ignored: one order only (check Orders).", "Send “Payment failed” for James: the plan enters a grace period with an email.", "Advance the clock 7+ days: access pauses."] },
-  { id: "c9", tag: "#9", title: "Emails, backup restore, data deletion", expected: "All work end to end (demo).", who: S("admin"), whoLabel: "Daniel (Admin)", start: "/admin/settings#backups", steps: ["Settings → Backups → Test restore: every table is checked.", "Open the Email Outbox: every email the system sent is there, rendered.", "As Sarah → Account Settings → request data export or deletion."] },
+  { id: "c8", tag: "#8", title: "Failed payment", expected: "No wrong access; grace period, then pause.", who: P("late"), whoLabel: "James (failed payment)", start: "/parent/billing", steps: ["James is in the grace period: see the banner and update-card action.", "Demo toolbar → +7 days: access pauses and an email appears in the Outbox.", "Update the card with 4242 4242 4242 4242: access comes back."] },
+  { id: "c9", tag: "#9", title: "Emails and data deletion", expected: "Both work end to end (demo).", who: P("sarah"), whoLabel: "Sarah (parent)", start: "/parent/settings", steps: ["Open the Email Outbox: every email the system sent is there, rendered.", "Account Settings → request a data export or deletion.", "Admin → Audit Log shows what happened."] },
 ];
 
 const FLOWS: Scenario[] = [
@@ -104,13 +103,12 @@ export default function DemoGuidePage() {
               .
             </h1>
             <p className="mt-6 max-w-xl text-lg text-slate">
-              This is a clickable MVP prototype with realistic demo data. Business rules really run (access, marking, timers, approvals, versions, webhooks), but{" "}
+              This is a clickable MVP prototype with realistic demo data. Business rules really run (access, marking, timers, renewals), but{" "}
               <strong className="text-ink">no real payments are taken, no real emails are sent and nothing is uploaded</strong>. Everything lives in this browser.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-slate">
               <DemoTag>Demo</DemoTag> Test card <span className="font-mono text-ink">4242 4242 4242 4242</span> succeeds,{" "}
-              <span className="font-mono text-ink">4000 0000 0000 0002</span> is declined. Staff MFA code{" "}
-              <span className="font-mono text-ink">{STAFF_MFA_CODE}</span>. Every demo password is <span className="font-mono text-ink">Demo@1234</span>.
+              <span className="font-mono text-ink">4000 0000 0000 0002</span> is declined. Every demo password is <span className="font-mono text-ink">Demo@1234</span>.
             </div>
           </div>
           <div className="relative hidden lg:block" aria-hidden>

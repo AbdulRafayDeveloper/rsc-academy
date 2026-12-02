@@ -37,10 +37,10 @@ export function requireChild(db: DemoDB = getDB()) {
   return child;
 }
 
-/** Phase 1: a single Admin role. Any active staff account signed in with MFA is an admin. */
+/** Phase 1: a single Admin role. Any signed-in staff account is an admin. */
 export function requireStaff(db: DemoDB = getDB()) {
   const s = db.session;
-  if (s.kind !== "staff" || !s.mfaPassed) throw new ServiceError("Staff sign-in with MFA required.", "unauthorised");
+  if (s.kind !== "staff") throw new ServiceError("Please sign in as an admin.", "unauthorised");
   const user = db.staff.find((u) => u.id === s.staffId);
   if (!user) throw new ServiceError("Staff account not found.", "unauthorised");
   return user;
@@ -53,6 +53,6 @@ export function requireChildAccess(childId: string, db: DemoDB = getDB()) {
   if (!child) throw new ServiceError("Not found.", "not_found");
   if (s.kind === "child" && s.childId === childId) return child;
   if (s.kind === "parent" && child.parentId === s.parentId) return child;
-  if (s.kind === "staff" && s.mfaPassed && db.staff.some((x) => x.id === s.staffId)) return child; // admin
+  if (s.kind === "staff" && db.staff.some((x) => x.id === s.staffId)) return child; // admin
   throw new ServiceError("You do not have access to this child's data.", "forbidden");
 }

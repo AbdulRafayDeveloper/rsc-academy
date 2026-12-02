@@ -3,7 +3,7 @@
  * Parent Portal services (3.6 Parent Portal, M3, M4.3, M9, M12.4 parent side).
  * Every function enforces requireParent and only touches the signed-in family's data.
  */
-import type { AvatarId, Child, Entitlement, Order, Product, Receipt, Subscription, Ticket, YearGroup } from "@/types";
+import type { AvatarId, Child, Entitlement, Order, Product, Receipt, Subscription, YearGroup } from "@/types";
 import { getDB, mutateDB } from "@/lib/demo-db/store";
 import { nowISO, nowMs } from "@/lib/demo-db/clock";
 import { hashSecret, verifySecret } from "@/lib/demo-db/hash";
@@ -11,6 +11,7 @@ import { uid } from "@/lib/utils";
 import { latency, requireParent, ServiceError } from "./_base";
 import { isEntitlementActive, seatInfo } from "./entitlements";
 import { sendEmail } from "./email";
+import { writeAudit } from "./audit";
 
 /* ---------------- Account ---------------- */
 export async function getParentAccount() {
@@ -82,7 +83,6 @@ export async function requestDataExport(): Promise<{ filename: string; json: str
     attempts: db.attempts.filter((a) => childIds.includes(a.childId)),
     lessonProgress: db.lessonProgress.filter((a) => childIds.includes(a.childId)),
     loginActivity: db.loginActivity.filter((l) => l.parentId === parent.id),
-    tickets: db.tickets.filter((t) => t.parentId === parent.id),
   };
   mutateDB((d) => {
     d.dataRequests.unshift({ id: uid("dr"), parentId: parent.id, kind: "export", status: "completed", createdAt: nowISO(), completedAt: nowISO() });
@@ -100,7 +100,7 @@ export async function requestDataDeletion(confirmPassword: string) {
   mutateDB((d) => {
     d.dataRequests.unshift({ id: uid("dr"), parentId: parent.id, kind: "deletion", status: "received", createdAt: nowISO() });
     sendEmail(d, {
-      template: "ticket_reply",
+      template: "account_message",
       to: parent.email,
       trigger: "Data deletion request",
       subject: "We've received your data deletion request",
@@ -338,69 +338,17 @@ export async function markNotificationsRead(ids: string[] | "all") {
   });
 }
 
-/* ---------------- Support (parent side) ---------------- */
-export async function listMyTickets() {
+/* ---------------- Help & refunds (parent side; no support tickets in Phase 1) ---------------- */
+export async function getHelpAndRefunds() {
   await latency();
   const db = getDB();
   const parent = requireParent(db);
   return {
-    tickets: db.tickets.filter((t) => t.parentId === parent.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     refunds: db.refunds.filter((r) => r.parentId === parent.id).map((r) => ({ ...r, order: db.orders.find((o) => o.id === r.orderId), product: db.products.find((p) => p.id === db.orders.find((o) => o.id === r.orderId)?.productId) })),
     refundableOrders: db.orders
       .filter((o) => o.parentId === parent.id && o.status === "paid")
       .map((o) => ({ ...o, product: db.products.find((p) => p.id === o.productId) })),
   };
-}
-
-export async function getMyTicket(ticketId: string): Promise<Ticket> {
-  await latency(100, 200);
-  const parent = requireParent();
-  const t = getDB().tickets.find((x) => x.id === ticketId && x.parentId === parent.id);
-  if (!t) throw new ServiceError("Ticket not found.", "not_found");
-  return t;
-}
-
-export async function createTicket(input: { subject: string; category: Ticket["category"]; message: string }) {
-  await latency();
-  const parent = requireParent();
-  if (!input.subject.trim() || !input.message.trim()) throw new ServiceError("Add a subject and a message.", "invalid");
-  const id = uid("tk");
-  mutateDB((d) => {
-    d.tickets.unshift({
-      id,
-      number: `T-${1001 + d.tickets.length}`,
-      parentId: parent.id,
-      contactName: parent.name,
-      contactEmail: parent.email,
-      subject: input.subject.trim(),
-      category: input.category,
-      status: "open",
-      createdAt: nowISO(),
-      messages: [{ id: uid("m"), from: "parent", authorName: parent.name, at: nowISO(), text: input.message.trim() }],
-    });
-  });
-  return id;
-}
-
-export async function replyToTicket(ticketId: string, text: string) {
-  await latency();
-  const parent = requireParent();
-  if (!text.trim()) throw new ServiceError("Write a message first.", "invalid");
-  mutateDB((d) => {
-    const t = d.tickets.find((x) => x.id === ticketId && x.parentId === parent.id);
-    if (!t) return;
-    t.messages.push({ id: uid("m"), from: "parent", authorName: parent.name, at: nowISO(), text: text.trim() });
-    t.status = "open";
-  });
-}
-
-export async function closeMyTicket(ticketId: string) {
-  await latency();
-  const parent = requireParent();
-  mutateDB((d) => {
-    const t = d.tickets.find((x) => x.id === ticketId && x.parentId === parent.id);
-    if (t) t.status = "closed";
-  });
 }
 
 export async function requestRefund(orderId: string, reason: string) {
@@ -414,18 +362,7 @@ export async function requestRefund(orderId: string, reason: string) {
   const product = db.products.find((p) => p.id === order.productId);
   mutateDB((d) => {
     d.refunds.unshift({ id: uid("rf"), parentId: parent.id, orderId, reason: reason.trim(), status: "pending", createdAt: nowISO() });
-    d.tickets.unshift({
-      id: uid("tk"),
-      number: `T-${1001 + d.tickets.length}`,
-      parentId: parent.id,
-      contactName: parent.name,
-      contactEmail: parent.email,
-      subject: `Refund request: ${product?.title ?? order.number}`,
-      category: "refund",
-      status: "open",
-      createdAt: nowISO(),
-      messages: [{ id: uid("m"), from: "parent", authorName: parent.name, at: nowISO(), text: `Order ${order.number}. ${reason.trim()}` }],
-    });
+    writeAudit(d, "refund.request", `Order ${order.number}`, `${product?.title ?? ""}: ${reason.trim()}`);
   });
 }
 

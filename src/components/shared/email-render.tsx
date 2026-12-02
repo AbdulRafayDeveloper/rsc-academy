@@ -10,7 +10,7 @@ import { Avatar, LogoMark } from "@/components/brand";
 import { siteConfig } from "@/config/site";
 import { formatDate, formatDateTime } from "@/lib/utils";
 
-export const TEMPLATE_META: Record<EmailTemplateId, { label: string; trigger: string; group: "Account" | "Payments" | "Progress" | "Support" }> = {
+export const TEMPLATE_META: Record<EmailTemplateId, { label: string; trigger: string; group: "Account" | "Payments" | "Progress" }> = {
   welcome: { label: "Welcome", trigger: "Parent verifies their email", group: "Account" },
   verify_email: { label: "Verify email", trigger: "Parent signs up / asks to resend", group: "Account" },
   password_reset: { label: "Password reset", trigger: "Forgot password (link expires in 30 minutes)", group: "Account" },
@@ -22,7 +22,7 @@ export const TEMPLATE_META: Record<EmailTemplateId, { label: string; trigger: st
   cancellation: { label: "Cancellation", trigger: "Parent cancels / customer.subscription.deleted", group: "Payments" },
   refund: { label: "Refund", trigger: "Stripe charge.refunded", group: "Payments" },
   weekly_summary: { label: "Weekly progress summary", trigger: "Sunday 6pm, opted-in parents only", group: "Progress" },
-  ticket_reply: { label: "Support reply", trigger: "Admin replies to a ticket", group: "Support" },
+  account_message: { label: "Account message", trigger: "Data requests and contact form", group: "Account" },
 };
 
 function Btn({ href, children }: { href?: string; children: React.ReactNode }) {
@@ -147,13 +147,11 @@ function Body({ email, db }: { email: EmailMessage; db?: DemoDB }) {
           <P>Your refund of {d.amount || "your payment"} for {d.product || "your purchase"} has been approved. It usually appears on your statement within 5 to 10 working days. Access to this item has been removed.</P>
         </>
       );
-    case "ticket_reply":
+    case "account_message":
       return (
         <>
           <P>Hi {name},</P>
-          <P>We&apos;ve replied to your request {d.ticket} &ldquo;{d.subject}&rdquo;:</P>
-          <blockquote className="my-3 border-l-4 border-[#FF7A59] pl-4 text-[15px] italic text-[#16163F]">{d.reply}</blockquote>
-          {email.actionUrl && <Btn href={email.actionUrl}>View the conversation</Btn>}
+          <P>{d.body}</P>
         </>
       );
     case "weekly_summary":

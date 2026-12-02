@@ -12,9 +12,14 @@ Phase 1 runs with **one Admin**. The separate teacher portal (`/studio`) is gone
 | Teacher dashboard, My Drafts | `/studio`, `/studio/drafts` | Gone. Drafts are filtered in the Question Bank (`?status=draft`); the Admin dashboard shows a draft count |
 | Review system | Draft → In review → Approved/Rejected → Published, approver queue, no self-approval, withdraw | Gone. Content is **Draft** or **Published**. Admin presses "Save & publish" |
 | Version history | `/studio/versions`, version panels, "v2 pending" notices, change notes | Gone from the UI. Editing live content goes live at once |
-| Role system | Teacher, Approver, Ops Admin, Super Admin, permission matrix (`lib/permissions.ts`) | One Admin role. Any signed-in admin (with MFA) can use the whole panel |
+| Role system | Teacher, Approver, Ops Admin, Super Admin, permission matrix (`lib/permissions.ts`) | One Admin role. Any signed-in admin can use the whole panel |
 | Staff & Roles page | `/admin/staff` (invite, change roles, disable) | Gone |
 | Email Templates page | `/admin/email-templates` | Gone. System emails (verify, reset, payment, renewal) still send |
+| MFA | 6-digit code after the password (`/staff/mfa`) | Simple email + password sign-in, straight into `/admin` |
+| Support tickets | Admin inbox (`/admin/support`), parent requests and replies (`/parent/support/[id]`) | Gone. Parent "Help & Refunds" page keeps the FAQ and refund requests. The public contact form emails the team |
+| Reports page | `/admin/reports` with charts and CSV export | Gone. The dashboard keeps the headline figures |
+| Revision Rules page | `/admin/revision-rules` | Gone. Children's "Revision for Me" still works on the default rules |
+| Settings page | `/admin/settings`: VAT, grace period, webhook simulator, backups, security | Gone. Defaults stay in the data (VAT 20%, 7-day grace, 5 PIN tries) |
 | Plan switching and seat changes | Parent billing: switch monthly ↔ yearly, change number of children | Gone. Parents buy monthly or yearly, renew, cancel/resume, update card |
 
 ## Where content lives now
@@ -28,8 +33,8 @@ Phase 1 runs with **one Admin**. The separate teacher portal (`/studio`) is gone
 
 ## What stays
 
-- **Admin:** Dashboard (parent accounts, learners, subscribers, revenue), content (above), Parents, Learners, Subscriptions, Plans & Products, Orders & Payments, Refunds, Revision Rules, Support, Reports, **Audit Log**, Settings.
-- **Parent:** sign-up, buy a plan, add children, progress, billing, support.
+- **Admin:** Dashboard (parent accounts, learners, subscribers, revenue), content (above), Parents, Learners, Subscriptions, Plans & Products, Orders & Payments, Refunds, **Audit Log**.
+- **Parent:** sign-up, buy a plan, add children, progress, billing, Help & Refunds.
 - **Learner:** lessons with video, captions and transcript, progress bar, quizzes and mocks, results, revision, workbooks. Not changed.
 
 ## Kept internally (not shown as "versions")
@@ -47,10 +52,10 @@ Questions and quizzes still keep an internal answer-key snapshot when live conte
 
 ```mermaid
 flowchart TD
-  A[Admin signs in + MFA] --> D[Admin dashboard<br/>parents · learners · subscribers]
+  A[Admin signs in<br/>email + password] --> D[Admin dashboard<br/>parents · learners · subscribers]
   D --> C[Content]
   D --> U[Accounts & subscriptions]
-  D --> O[Operations]
+  D --> O[Records]
   C --> C1[Courses → Strands → Topics → Lessons<br/>video, captions, transcript]
   C --> C2[Question Bank]
   C --> C3[Quizzes & Mocks]
@@ -58,7 +63,7 @@ flowchart TD
   C1 & C2 & C3 & C4 --> P{Save draft<br/>or Save & publish}
   P -->|publish| L[Live for children]
   U --> U1[Parents] & U2[Learners] & U3[Subscriptions<br/>monthly / yearly] & U4[Orders, refunds]
-  O --> O1[Audit log] & O2[Support] & O3[Reports] & O4[Settings]
+  O --> O1[Audit log]
   L --> K[Child: lesson video → progress → quiz → results]
   P2[Parent buys plan] --> U3
 ```

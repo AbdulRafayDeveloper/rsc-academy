@@ -27,7 +27,7 @@ export const parentNav: NavItem[] = [
   { href: "/parent/billing", label: "Subscription & Billing", icon: "CreditCard" },
   { href: "/parent/progress", label: "Progress Reports", icon: "LineChart" },
   { href: "/parent/notifications", label: "Notifications", icon: "Bell" },
-  { href: "/parent/support", label: "Help & Support", icon: "LifeBuoy" },
+  { href: "/parent/support", label: "Help & Refunds", icon: "LifeBuoy" },
   { href: "/parent/settings", label: "Account Settings", icon: "Settings" },
 ];
 
@@ -54,10 +54,6 @@ export const adminNav: NavItem[] = [
   { href: "/admin/products", label: "Plans & Products", icon: "Package", section: "Accounts" },
   { href: "/admin/orders", label: "Orders & Payments", icon: "Receipt", section: "Accounts" },
   { href: "/admin/refunds", label: "Refunds", icon: "Undo2", section: "Accounts" },
-  // Operations
-  { href: "/admin/revision-rules", label: "Revision Rules", icon: "Target", section: "Operations" },
-  { href: "/admin/support", label: "Support Tickets", icon: "LifeBuoy", section: "Operations" },
-  { href: "/admin/reports", label: "Reports", icon: "BarChart3", section: "Operations" },
-  { href: "/admin/audit-log", label: "Audit Log", icon: "ScrollText", section: "Operations" },
-  { href: "/admin/settings", label: "Settings", icon: "Settings", section: "Operations" },
+  // Records
+  { href: "/admin/audit-log", label: "Audit Log", icon: "ScrollText", section: "Records" },
 ];

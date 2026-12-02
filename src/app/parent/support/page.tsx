@@ -1,14 +1,13 @@
 "use client";
 import * as React from "react";
-import Link from "next/link";
 import * as Accordion from "@radix-ui/react-accordion";
 import { toast } from "sonner";
-import { ChevronDown, MessageSquarePlus, Undo2 } from "lucide-react";
-import type { Ticket } from "@/types";
-import { Badge, Button, Dialog, DialogContent, ErrorState, Field, Input, NativeSelect, PageHeader, PageSkeleton, SectionTitle, Textarea } from "@/components/ui";
+import { ChevronDown, Undo2 } from "lucide-react";
+import { Badge, Button, Dialog, DialogContent, ErrorState, Field, NativeSelect, PageHeader, PageSkeleton, Textarea } from "@/components/ui";
 import { useService } from "@/lib/hooks";
-import { createTicket, listMyTickets, requestRefund } from "@/lib/services/parent";
+import { getHelpAndRefunds, requestRefund } from "@/lib/services/parent";
 import { formatDate, formatGBP } from "@/lib/utils";
+import { siteConfig } from "@/config/site";
 
 const FAQ = [
   { q: "How does my child log in?", a: "On your device, choose \"Who's learning?\" and your child taps their avatar and types their 4-digit PIN. On their own tablet, open Kids login and type your family code once; the tablet remembers it." },
@@ -19,19 +18,9 @@ const FAQ = [
   { q: "Who sees my child's results?", a: "Only you. Results are never shared with marketing tools and there are no public profiles, chat or leaderboards." },
 ];
 
-const STATUS: Record<Ticket["status"], { tone: "warning" | "info" | "neutral"; label: string }> = {
-  open: { tone: "warning", label: "Open" },
-  awaiting_parent: { tone: "info", label: "Replied" },
-  closed: { tone: "neutral", label: "Closed" },
-};
-
 export default function SupportPage() {
-  const { data, error, loading, reload } = useService(listMyTickets);
-  const [newOpen, setNewOpen] = React.useState(false);
+  const { data, error, loading, reload } = useService(getHelpAndRefunds);
   const [refundOpen, setRefundOpen] = React.useState(false);
-  const [subject, setSubject] = React.useState("");
-  const [category, setCategory] = React.useState<Ticket["category"]>("general");
-  const [message, setMessage] = React.useState("");
   const [orderId, setOrderId] = React.useState("");
   const [reason, setReason] = React.useState("");
   const [err, setErr] = React.useState<string>();
@@ -43,17 +32,12 @@ export default function SupportPage() {
   return (
     <div>
       <PageHeader
-        title="Help & Support"
-        description="Answers to common questions, or send us a message. We usually reply within one working day."
+        title="Help & Refunds"
+        description={<>Answers to common questions. For anything else, email <span className="font-semibold text-ink">{siteConfig.supportEmail}</span>.</>}
         actions={
-          <>
-            <Button onClick={() => { setErr(undefined); setNewOpen(true); }}>
-              <MessageSquarePlus className="size-4" aria-hidden /> New request
-            </Button>
-            <Button variant="outline" onClick={() => { setErr(undefined); setOrderId(data.refundableOrders[0]?.id ?? ""); setRefundOpen(true); }}>
-              <Undo2 className="size-4" aria-hidden /> Request a refund
-            </Button>
-          </>
+          <Button variant="outline" onClick={() => { setErr(undefined); setOrderId(data.refundableOrders[0]?.id ?? ""); setRefundOpen(true); }}>
+            <Undo2 className="size-4" aria-hidden /> Request a refund
+          </Button>
         }
       />
 
@@ -79,31 +63,12 @@ export default function SupportPage() {
 
         <section aria-labelledby="t-h">
           <h2 id="t-h" className="font-display text-2xl font-bold text-ink">
-            My requests
+            Refund requests
           </h2>
-          {data.tickets.length === 0 ? (
-            <p className="mt-3 text-slate">You haven&apos;t sent any requests.</p>
-          ) : (
-            <ul className="mt-3 divide-y divide-line border-y border-line">
-              {data.tickets.map((t) => (
-                <li key={t.id}>
-                  <Link href={`/parent/support/${t.id}`} className="flex flex-wrap items-center gap-3 py-4 hover:text-primary">
-                    <span className="font-mono text-xs text-slate">{t.number}</span>
-                    <span className="flex-1 font-semibold text-ink">{t.subject}</span>
-                    <Badge tone={STATUS[t.status].tone}>{STATUS[t.status].label}</Badge>
-                    <span className="w-full text-xs text-slate">
-                      {formatDate(t.createdAt)} · {t.messages.length} {t.messages.length === 1 ? "message" : "messages"}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-
+          {data.refunds.length === 0 && <p className="mt-3 text-slate">You haven&apos;t asked for any refunds.</p>}
           {data.refunds.length > 0 && (
             <>
-              <SectionTitle className="mt-10">Refund requests</SectionTitle>
-              <ul className="divide-y divide-line text-sm">
+              <ul className="mt-3 divide-y divide-line border-y border-line text-sm">
                 {data.refunds.map((r) => (
                   <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
                     <span className="flex-1 text-ink">
@@ -118,53 +83,6 @@ export default function SupportPage() {
           )}
         </section>
       </div>
-
-      <Dialog open={newOpen} onOpenChange={setNewOpen}>
-        <DialogContent title="New support request" description="A real person from our team will reply here and by email.">
-          <form
-            className="flex flex-col gap-4"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              setBusy(true);
-              setErr(undefined);
-              try {
-                await createTicket({ subject, category, message });
-                toast.success("Request sent. We'll reply soon.");
-                setNewOpen(false);
-                setSubject("");
-                setMessage("");
-              } catch (er) {
-                setErr((er as Error).message);
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            <Field id="subj" label="Subject">
-              <Input value={subject} onChange={(e) => setSubject(e.target.value)} />
-            </Field>
-            <Field id="cat" label="Topic">
-              <NativeSelect value={category} onChange={(e) => setCategory(e.target.value as Ticket["category"])}>
-                <option value="general">General question</option>
-                <option value="billing">Billing</option>
-                <option value="technical">Technical problem</option>
-                <option value="content">Lessons and content</option>
-              </NativeSelect>
-            </Field>
-            <Field id="msg" label="Message" error={err}>
-              <Textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={5} />
-            </Field>
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={() => setNewOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" loading={busy}>
-                Send
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={refundOpen} onOpenChange={setRefundOpen}>
         <DialogContent title="Request a refund" description="If approved, access to the item is removed straight away.">
