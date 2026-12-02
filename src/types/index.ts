@@ -219,6 +219,7 @@ export interface Topic {
   slug: string;
   order: number;
   lessonIds: ID[];
+  code?: string; // client catalogue module ID, e.g. BS-Y5-M05
 }
 
 export interface Lesson {
@@ -234,6 +235,9 @@ export interface Lesson {
   transcript: string;
   workbookId?: ID;
   isRevision?: boolean;
+  code?: string; // client catalogue lesson ID, e.g. BS-Y5-M05-L01
+  objective?: string; // "I can …" statement shown to the child
+  content?: string; // lesson text (Markdown subset) shown under the video
   status: ContentStatus;
   version: number;
   authorId: ID;

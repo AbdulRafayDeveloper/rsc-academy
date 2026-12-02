@@ -16,16 +16,24 @@ import type {
   YearGroup,
 } from "@/types";
 import { seedQuestions } from "./questions";
+import { Y5_MATHS } from "./y5-maths";
 
 export const SEED_EPOCH = "2026-09-01T09:00:00.000Z";
 const ADMIN = "staff-admin"; // Phase 1: all content belongs to the single admin
 
 type CourseKey = "y3" | "y4" | "y5" | "11plus";
 
+interface LessonSpec {
+  code: string;
+  title: string;
+  objective: string;
+  content: string;
+}
 interface TopicSpec {
   slug: string;
   title: string;
-  lessons: string[];
+  code?: string;
+  lessons: (string | LessonSpec)[];
 }
 interface StrandSpec {
   title: string;
@@ -67,21 +75,12 @@ const MAP: Record<CourseKey, { title: string; year: YearGroup | "11plus"; colour
     title: "Year 5 Maths",
     year: 5,
     colour: "coral",
-    description: "Numbers to a million, long multiplication, fractions, decimals and percentages, angles and converting units.",
-    strands: [
-      { title: "Number and place value", topics: [{ slug: "place-value", title: "Numbers to 1,000,000", lessons: ["Reading large numbers", "Negative numbers", "Rounding large numbers"] }] },
-      { title: "Multiplication and division", topics: [{ slug: "multiply-divide", title: "Long multiplication and primes", lessons: ["Factors and multiples", "Prime numbers", "Long multiplication"] }] },
-      {
-        title: "Fractions (including decimals and percentages)",
-        topics: [
-          { slug: "fractions", title: "Fractions", lessons: ["Comparing fractions", "Adding fractions", "Fractions of amounts", "Improper fractions and mixed numbers"] },
-          { slug: "percentages", title: "Percentages", lessons: ["What is a percentage?", "Percentages of amounts", "Fractions, decimals, percentages"] },
-        ],
-      },
-      { title: "Measurement", topics: [{ slug: "measurement", title: "Converting units", lessons: ["Metric units", "Volume", "Imperial units"] }] },
-      { title: "Geometry: properties of shapes", topics: [{ slug: "shapes", title: "Angles", lessons: ["Measuring angles", "Angles on a straight line", "Angles around a point"] }] },
-      { title: "Statistics", topics: [{ slug: "statistics", title: "Line graphs and tables", lessons: ["Reading line graphs", "Timetables", "Two-way tables"] }] },
-    ],
+    description: "Numbers to a million, written methods, fractions, decimals and percentages, measures, graphs, angles and transformations. Built from the RSC curriculum catalogue (9 strands, 10 modules, 30 lessons).",
+    // Client catalogue 2.0: strands → modules → lessons with full lesson text (see y5-maths.ts)
+    strands: Y5_MATHS.map((st) => ({
+      title: st.title,
+      topics: st.modules.map((m) => ({ slug: m.slug, title: m.title, code: m.code, lessons: m.lessons })),
+    })),
   },
   "11plus": {
     title: "11+ Preparation",
@@ -138,21 +137,26 @@ export function buildContent() {
       const strand: Strand = { id: strandId, courseId, title: s.title, order: si, topicIds: [] };
       s.topics.forEach((t, ti) => {
         const topicId = `t-${key}-${t.slug}`;
-        const topic: Topic = { id: topicId, strandId, courseId, title: t.title, slug: t.slug, order: ti, lessonIds: [] };
-        t.lessons.forEach((lt, li) => {
+        const topic: Topic = { id: topicId, strandId, courseId, title: t.title, slug: t.slug, order: ti, lessonIds: [], code: t.code };
+        t.lessons.forEach((spec, li) => {
           const lessonId = `l-${key}-${t.slug}-${li + 1}`;
+          const lt = typeof spec === "string" ? spec : spec.title;
+          const full = typeof spec === "string" ? undefined : spec;
           lessons.push({
             id: lessonId,
             topicId,
             courseId,
             title: lt,
-            summary: `A short, friendly video on ${lt.toLowerCase()}, with a worked example and one to try.`,
-            durationMin: 4 + ((si + li) % 5),
+            summary: full ? full.objective : `A short, friendly video on ${lt.toLowerCase()}, with a worked example and one to try.`,
+            durationMin: full ? 25 : 4 + ((si + li) % 5),
             order: li,
             videoUrl: "/demo/lesson.mp4",
             captionsUrl: "/demo/lesson.vtt",
             transcript: transcriptFor(lt, t.title),
             isRevision: lt.toLowerCase().startsWith("revision") || undefined,
+            code: full?.code,
+            objective: full?.objective,
+            content: full?.content,
             status: "published",
             version: 1,
             authorId: ADMIN,

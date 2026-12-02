@@ -469,6 +469,8 @@ export const lessonInputSchema = z.object({
   videoUrl: z.string().min(1, "Upload a video"),
   captionsUrl: z.string().min(1, "Upload a captions (.vtt) file"),
   workbookId: z.string().optional(),
+  objective: z.string().trim().max(200, "Keep the objective short").optional(),
+  content: z.string().max(40_000, "Lesson content is too long").optional(),
 });
 export type LessonInput = z.input<typeof lessonInputSchema>;
 

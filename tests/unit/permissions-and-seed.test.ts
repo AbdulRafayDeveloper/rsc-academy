@@ -18,6 +18,20 @@ describe("Phase 1 admin (single role, no teacher portal)", () => {
     for (const h of ["/admin/staff", "/admin/email-templates"]) expect(hrefs).not.toContain(h);
     expect(hrefs.some((h) => h.startsWith("/studio"))).toBe(false);
   });
+  it("Year 5 Maths follows the client catalogue: 9 strands, 10 modules, 30 lessons, each with lesson content", () => {
+    const strands = db.strands.filter((x) => x.courseId === "c-y5");
+    const topics = db.topics.filter((t) => t.courseId === "c-y5");
+    const lessons = db.lessons.filter((l) => l.courseId === "c-y5");
+    expect(strands).toHaveLength(9);
+    expect(topics).toHaveLength(10);
+    expect(topics.every((t) => /^BS-Y5-M\d\d$/.test(t.code ?? ""))).toBe(true);
+    expect(lessons).toHaveLength(30);
+    for (const l of lessons) {
+      expect(l.code, l.id).toMatch(/^BS-Y5-M\d\d-L0[1-3]$/);
+      expect(l.objective, l.id).toMatch(/^I can /);
+      expect(l.content, l.id).toContain("## Check your answers");
+    }
+  });
   it("content is either draft or published (no review states)", () => {
     const states = new Set([...db.questions, ...db.lessons, ...db.assessments, ...db.courses].map((x) => x.status));
     for (const s of states) expect(["draft", "published"]).toContain(s);

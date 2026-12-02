@@ -63,7 +63,7 @@ export default function CourseDetailPage() {
         <Figure label="Strands" value={tree.strands.length} />
         <Figure label="Topics" value={topics.length} />
         <Figure label="Lessons" value={lessons.length} />
-        <Figure label="Video minutes" value={minutes} />
+        <Figure label="Lesson minutes" value={minutes} />
       </FigureRow>
       <CourseTree tree={tree} canEdit={canEdit} />
     </>

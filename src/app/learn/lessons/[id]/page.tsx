@@ -2,10 +2,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, FileText, PencilLine } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, FileText, PencilLine, Target } from "lucide-react";
 import { Mascot } from "@/components/brand";
 import { Confetti, KidButton, KidError, KidLink, KidLoading } from "@/components/learner/kid-ui";
 import { VideoPlayer } from "@/components/learner/video-player";
+import { LessonContent } from "@/components/content/lesson-content";
 import { useHydrated, useService } from "@/lib/hooks";
 import { getLesson, markLessonDone, saveLessonPosition, startLesson } from "@/lib/services/library";
 
@@ -53,7 +54,13 @@ export default function LessonPage() {
         </Link>
         <p className="mt-1 text-lg font-semibold text-primary">{data.topic.title}</p>
         <h1 className="text-4xl font-bold leading-tight sm:text-5xl">{data.lesson.title}</h1>
-        <p className="mt-2 max-w-2xl text-xl text-slate">{data.lesson.summary}</p>
+        {data.lesson.objective ? (
+          <p className="mt-3 inline-flex max-w-2xl items-center gap-2 rounded-2xl bg-primary-soft px-4 py-2 text-xl font-semibold text-primary">
+            <Target className="size-6 shrink-0" aria-hidden /> {data.lesson.objective}
+          </p>
+        ) : (
+          <p className="mt-2 max-w-2xl text-xl text-slate">{data.lesson.summary}</p>
+        )}
       </div>
 
       <VideoPlayer
@@ -66,6 +73,15 @@ export default function LessonPage() {
         startAt={v.startAt}
         onProgress={onProgress}
       />
+
+      {data.lesson.content && (
+        <section aria-labelledby="lesson-notes" className="rounded-[var(--radius-blob)] bg-white p-5 shadow-[var(--shadow-lift)] sm:p-8">
+          <h2 id="lesson-notes" className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate">
+            <BookOpen className="size-5" aria-hidden /> Lesson notes
+          </h2>
+          <LessonContent source={data.lesson.content} className="max-w-3xl" />
+        </section>
+      )}
 
       <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
         {data.done ? (

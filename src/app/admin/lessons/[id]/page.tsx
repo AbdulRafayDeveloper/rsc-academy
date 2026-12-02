@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { CheckCircle2, FileText, FileVideo, Info, Rocket, Save, Subtitles, UploadCloud } from "lucide-react";
 import { Button, DemoTag, EmptyState, ErrorState, Field, Input, NativeSelect, PageHeader, PageSkeleton, Textarea } from "@/components/ui";
 import { Breadcrumbs, StatusBadge } from "@/components/content/common";
+import { ContentEditor } from "@/components/content/content-editor";
 import { useService, useSession } from "@/lib/hooks";
 import { useDemoStore } from "@/lib/demo-db/store";
 import {
@@ -46,6 +47,8 @@ function LessonEditor({ data }: { data: Awaited<ReturnType<typeof getLesson>> })
     videoUrl: lesson.videoUrl,
     captionsUrl: lesson.captionsUrl,
     workbookId: lesson.workbookId ?? "",
+    objective: lesson.objective ?? "",
+    content: lesson.content ?? "",
   });
   const [errors, setErrors] = React.useState<Errors>({});
   const [busy, setBusy] = React.useState<string | null>(null);
@@ -97,6 +100,7 @@ function LessonEditor({ data }: { data: Awaited<ReturnType<typeof getLesson>> })
         description={
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge status={lesson.status} /> {live ? "Visible to children" : "Not visible to children yet"}
+            {lesson.code && <span className="rounded bg-lavender px-1.5 py-0.5 font-mono text-xs text-slate">{lesson.code}</span>}
           </span>
         }
       />
@@ -123,6 +127,17 @@ function LessonEditor({ data }: { data: Awaited<ReturnType<typeof getLesson>> })
           <Field id="l-summary" label="Summary" error={errors.summary} hint="One or two sentences children and parents will see.">
             <Textarea value={v.summary} onChange={(e) => set("summary", e.target.value)} rows={2} />
           </Field>
+          <Field id="l-objective" label={<>Learning objective <span className="font-normal text-slate">(shown to the child)</span></>} error={errors.objective} hint='Start with "I can…".'>
+            <Input value={v.objective} onChange={(e) => set("objective", e.target.value)} placeholder="I can compare equivalent fractions." />
+          </Field>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="l-content" className="text-sm font-semibold text-ink">
+              Lesson content <span className="font-normal text-slate">(shown under the video)</span>
+            </label>
+            <ContentEditor id="l-content" value={v.content ?? ""} onChange={(val) => set("content", val)} disabled={readOnly} />
+            <p className="text-[13px] text-slate">Use the toolbar for headings, lists, tables and tips. &quot;Check your answers&quot; is hidden behind a button for children. Switch to Preview to see the child&apos;s view.</p>
+            {errors.content && <p className="text-[13px] font-medium text-danger">{errors.content}</p>}
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="l-duration" label="Duration (minutes)" error={errors.durationMin}>
               <Input type="number" min={1} max={60} value={String(v.durationMin)} onChange={(e) => set("durationMin", Number(e.target.value))} />

@@ -26,7 +26,7 @@ import { mulberry32 } from "@/lib/utils";
 import { markAttempt } from "@/lib/services/marking";
 import { buildContent } from "./content";
 
-export const SCHEMA_VERSION = 5; // v5: Phase 1 cleanup (single admin, no review/versions)
+export const SCHEMA_VERSION = 6; // v6: Year 5 Maths from the client catalogue, with lesson content
 export const DEMO_PASSWORD = "Demo@1234";
 
 const DAY = 86_400_000;

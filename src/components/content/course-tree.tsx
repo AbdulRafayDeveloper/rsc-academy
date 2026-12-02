@@ -134,9 +134,10 @@ function LessonList({ topicId, lessons, canEdit }: { topicId: string; lessons: L
           {canEdit && <GripVertical className="size-4 shrink-0 cursor-grab text-slate/60" aria-hidden />}
           <FileVideo className="size-4 shrink-0 text-slate" aria-hidden />
           <Link href={`/admin/lessons/${l.id}`} className="min-w-0 flex-1 truncate text-ink hover:text-primary hover:underline">
+            {l.code && <span className="mr-2 font-mono text-[11px] text-slate">{l.code.slice(-3)}</span>}
             {l.title}
           </Link>
-          <span className="hidden text-xs text-slate tabular sm:inline">{l.durationMin} min</span>
+          <span className="hidden text-xs text-slate tabular sm:inline">{l.content ? "Notes · " : ""}{l.durationMin} min</span>
           <StatusBadge status={l.status} />
           {canEdit && <MoveButtons label={l.title} first={i === 0} last={i === lessons.length - 1} onUp={() => move(l.id, -1)} onDown={() => move(l.id, 1)} />}
         </li>
@@ -168,7 +169,7 @@ function TopicList({ strandId, topics, canEdit }: { strandId: string; topics: Tr
               {canEdit && <GripVertical className="size-4 shrink-0 cursor-grab text-slate/60" aria-hidden />}
               <button type="button" onClick={() => setOpen({ ...open, [topic.id]: !isOpen })} aria-expanded={isOpen} className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
                 {isOpen ? <ChevronDown className="size-4 shrink-0 text-slate" aria-hidden /> : <ChevronRight className="size-4 shrink-0 text-slate" aria-hidden />}
-                <span className="truncate font-medium text-ink">{topic.title}</span>
+                <span className="truncate font-medium text-ink">{topic.code && <span className="mr-2 font-mono text-xs text-slate">{topic.code}</span>}{topic.title}</span>
                 <span className="text-xs text-slate">Topic · {lessons.length} lessons</span>
               </button>
               {canEdit && <MoveButtons label={topic.title} first={i === 0} last={i === topics.length - 1} onUp={() => move(topic.id, -1)} onDown={() => move(topic.id, 1)} />}

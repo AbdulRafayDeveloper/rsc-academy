@@ -162,4 +162,15 @@ export const seedQuestions: SeedQuestion[] = [
   numeric("t-11plus-word-problems", "11plus", 1, "A cinema ticket costs £7.50. How much do 4 tickets cost, in pounds?", 30, "£7.50 × 4 = £30 (two tickets are £15, so four are £30).", () => 7.5 * 4, { unit: "£" }),
   numeric("t-11plus-word-problems", "11plus", 2, "Amy runs 2.4 km on Monday and 3.75 km on Tuesday. How far does she run altogether, in km?", 6.15, "Line up the decimal points: 2.40 + 3.75 = 6.15 km.", () => 2.4 + 3.75, { tolerance: 0.001, unit: "km" }),
   numeric("t-11plus-fractions", "11plus", 1, "What is 2/3 of 45?", 30, "45 ÷ 3 = 15, then 15 × 2 = 30.", () => (45 / 3) * 2),
+
+  /* ---------------- Year 5: modules added from the client catalogue (appended so earlier IDs never shift) ---------------- */
+  numeric("t-y5-add-subtract", 5, 2, "Work out 46,385 + 27,519.", 73904, "Add in columns from the ones, carrying when a column makes 10 or more: 73,904.", () => 46385 + 27519),
+  numeric("t-y5-add-subtract", 5, 2, "Work out 80,000 − 36,452.", 43548, "Exchange across the zeros, then subtract column by column: 43,548. Check: 43,548 + 36,452 = 80,000.", () => 80000 - 36452),
+  single("t-y5-add-subtract", 5, 3, "A town had 72,400 people. 3,850 moved in and 1,200 moved out. How many people live there now?", ["74,250", "75,050", "77,450", "69,750"], 1, "Add the people who moved in, then subtract those who left: 72,400 + 3,850 − 1,200 = 75,050."),
+  numeric("t-y5-written-methods", 5, 2, "Work out 246 × 32.", 7872, "246 × 2 = 492 and 246 × 30 = 7,380. 492 + 7,380 = 7,872.", () => 246 * 32),
+  single("t-y5-written-methods", 5, 2, "347 toys are packed 8 to a box. How many boxes are needed to pack them all?", ["42", "43", "44", "45"], 2, "347 ÷ 8 = 43 remainder 3. The 3 leftover toys need one more box, so 44 boxes."),
+  numeric("t-y5-written-methods", 5, 1, "Work out 2.45 × 100.", 245, "Multiplying by 100 moves each digit two places to the left: 245.", () => 2.45 * 100, { tolerance: 0.001 }),
+  single("t-y5-position", 5, 1, "Translate the point (1, 3) 2 squares right and 3 squares up. Where does it land?", ["(3, 6)", "(4, 5)", "(3, 0)", "(−1, 6)"], 0, "Add 2 to the x-coordinate and 3 to the y-coordinate: (1 + 2, 3 + 3) = (3, 6)."),
+  single("t-y5-position", 5, 2, "Reflect the point (2, 4) in the line x = 5. What is its image?", ["(8, 4)", "(2, 6)", "(7, 4)", "(5, 4)"], 0, "(2, 4) is 3 squares left of x = 5, so its image is 3 squares right: (8, 4)."),
+  multiple("t-y5-position", 5, 2, "Select ALL the things that stay the same when a shape is reflected.", ["its side lengths", "its angles", "the way it faces", "its size"], [0, 1, 3], "A reflection keeps the size, side lengths and angles. It flips the shape, so the way it faces can change."),
 ];
