@@ -2,12 +2,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { AlertTriangle, CreditCard, ExternalLink, FileText, Minus, Plus } from "lucide-react";
+import { AlertTriangle, CreditCard, ExternalLink, FileText } from "lucide-react";
 import { Badge, Button, ConfirmDialog, DemoTag, Dialog, DialogContent, EmptyState, ErrorState, Field, Input, PageHeader, PageSkeleton, SectionTitle } from "@/components/ui";
 import { SubStatusBadge } from "@/components/parent/shared";
 import { useService } from "@/lib/hooks";
 import { getBilling } from "@/lib/services/parent";
-import { cancelSubscription, changePlan, changeSeats, resumeSubscription, updateCard } from "@/lib/services/subscriptions";
+import { cancelSubscription, resumeSubscription, updateCard } from "@/lib/services/subscriptions";
 import { cn, formatDate, formatGBP } from "@/lib/utils";
 
 type Billing = Awaited<ReturnType<typeof getBilling>>;
@@ -62,7 +62,6 @@ function CardDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
 
 function CustomerPortal({ open, onOpenChange, data }: { open: boolean; onOpenChange: (v: boolean) => void; data: Billing }) {
   const sub = data.current;
-  const [seats, setSeats] = React.useState(sub?.seats ?? 1);
   const [confirmCancel, setConfirmCancel] = React.useState(false);
   const [busy, setBusy] = React.useState<string>();
   if (!sub) return null;
@@ -77,7 +76,6 @@ function CustomerPortal({ open, onOpenChange, data }: { open: boolean; onOpenCha
       setBusy(undefined);
     }
   };
-  const other = data.plans.find((p) => p.id !== sub.productId);
   const live = sub.status !== "cancelled";
 
   return (
@@ -101,42 +99,6 @@ function CustomerPortal({ open, onOpenChange, data }: { open: boolean; onOpenCha
               {sub.status === "cancel_at_period_end" ? `Access ends ${formatDate(sub.currentPeriodEnd)}.` : `Current period ends ${formatDate(sub.currentPeriodEnd)}.`}
             </p>
           </section>
-
-          {live && other && (
-            <section className="py-5">
-              <h3 className="font-semibold text-ink">{other.interval === "year" ? "Upgrade" : "Switch"} to {other.title}</h3>
-              <p className="text-sm text-slate">
-                {formatGBP(other.pricePence + Math.max(0, sub.seats - 1) * (other.extraChildPricePence ?? 0))} per {other.interval} for {sub.seats}{" "}
-                {sub.seats === 1 ? "child" : "children"}. Charged today; your new period starts now.
-              </p>
-              <Button className="mt-3" variant="outline" loading={busy === "plan"} onClick={() => run("plan", () => changePlan(sub.id, other.id), `Switched to ${other.title}`)}>
-                Switch to {other.title}
-              </Button>
-            </section>
-          )}
-
-          {live && (
-            <section className="py-5">
-              <h3 className="font-semibold text-ink">Children on the plan</h3>
-              <div className="mt-2 flex flex-wrap items-center gap-3">
-                <Button variant="outline" size="icon" aria-label="Fewer children" onClick={() => setSeats((s) => Math.max(1, s - 1))}>
-                  <Minus className="size-4" />
-                </Button>
-                <span className="w-24 text-center font-display text-xl font-bold tabular" aria-live="polite">
-                  {seats} {seats === 1 ? "child" : "children"}
-                </span>
-                <Button variant="outline" size="icon" aria-label="More children" onClick={() => setSeats((s) => Math.min(6, s + 1))}>
-                  <Plus className="size-4" />
-                </Button>
-                <span className="text-sm text-slate tabular">
-                  {formatGBP(sub.product.pricePence + Math.max(0, seats - 1) * (sub.product.extraChildPricePence ?? 0))} / {sub.product.interval}
-                </span>
-                <Button size="sm" disabled={seats === sub.seats} loading={busy === "seats"} onClick={() => run("seats", () => changeSeats(sub.id, seats), "Seats updated")}>
-                  Save
-                </Button>
-              </div>
-            </section>
-          )}
 
           <section className="py-5">
             <h3 className="font-semibold text-ink">Payment method</h3>

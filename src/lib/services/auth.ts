@@ -3,7 +3,7 @@
  * Auth for every kind of user (M2, M3). Demo only: hashes, tokens and sessions live in the
  * demo store; a lightweight cookie mirrors the session kind for the route proxy.
  */
-import type { Child, DemoDB, Session, StaffUser } from "@/types";
+import type { Child, DemoDB, Session } from "@/types";
 import { getDB, mutateDB } from "@/lib/demo-db/store";
 import { hashSecret, verifySecret } from "@/lib/demo-db/hash";
 import { nowISO, nowMs } from "@/lib/demo-db/clock";
@@ -249,15 +249,11 @@ export async function childPinLogin(childId: string, pin: string, method: "who_i
 }
 
 /* ---------------- Staff (M2.3, M2.4) ---------------- */
-export function defaultWorkspace(u: StaffUser): "studio" | "admin" {
-  return u.roles.some((r) => r === "ops_admin" || r === "super_admin") ? "admin" : "studio";
-}
-
 export async function staffLogin(email: string, password: string) {
   await latency();
   const u = getDB().staff.find((x) => x.email === email.trim().toLowerCase() && x.status === "active");
   if (!u || !verifySecret(password, u.passwordHash)) throw new ServiceError("Email or password is incorrect.", "unauthorised");
-  mutateDB((d) => setSession(d, { kind: "staff", staffId: u.id, mfaPassed: false, workspace: defaultWorkspace(u) }));
+  mutateDB((d) => setSession(d, { kind: "staff", staffId: u.id, mfaPassed: false }));
   return u;
 }
 
@@ -272,20 +268,7 @@ export async function staffVerifyMfa(code: string) {
     u.lastLoginAt = nowISO();
     writeAudit(d, "auth.login", `Staff ${u.name}`, "Signed in with MFA");
   });
-  return s.workspace;
-}
-
-export function setWorkspace(workspace: "studio" | "admin") {
-  mutateDB((d) => {
-    if (d.session.kind === "staff") d.session = { ...d.session, workspace };
-  });
-}
-
-/** Logged when a staff user reaches a page outside their role (3.3). */
-export function logAccessDenied(path: string) {
-  const s = getDB().session;
-  if (s.kind !== "staff") return;
-  mutateDB((d) => writeAudit(d, "access.denied", `Route ${path}`, "Attempted to open a page outside their role"));
+  return "admin" as const;
 }
 
 /* ---------------- One-click demo sign-in ---------------- */
@@ -301,7 +284,7 @@ export async function demoSignIn(target: DemoTarget) {
     } else if (target.kind === "staff") {
       const u = db.staff.find((x) => x.email === target.email);
       if (u) {
-        setSession(d, { kind: "staff", staffId: u.id, mfaPassed: true, workspace: defaultWorkspace(u) });
+        setSession(d, { kind: "staff", staffId: u.id, mfaPassed: true });
         writeAudit(d, "auth.login", `Staff ${u.name}`, "Demo one-click sign-in (MFA simulated)");
       }
     } else {

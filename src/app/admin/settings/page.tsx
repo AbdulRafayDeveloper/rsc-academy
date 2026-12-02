@@ -1,14 +1,13 @@
 "use client";
 import * as React from "react";
 import { toast } from "sonner";
-import { CheckCircle2, CircleDot, Copy, DatabaseBackup, Lock, Play, RotateCcw, ShieldCheck, Webhook } from "lucide-react";
+import { CheckCircle2, CircleDot, Copy, DatabaseBackup, Play, RotateCcw, ShieldCheck, Webhook } from "lucide-react";
 import { useService } from "@/lib/hooks";
 import { useDemoStore } from "@/lib/demo-db/store";
-import { getSettings, runBackup, staffCan, testRestore, updateSecurity, updateSettings } from "@/lib/services/admin";
+import { getSettings, runBackup, testRestore, updateSecurity, updateSettings } from "@/lib/services/admin";
 import { simulateWebhook } from "@/lib/services/webhooks";
-import { logAccessDenied } from "@/lib/services/auth";
 import { Badge, Button, DemoTag, ErrorState, Field, Input, NativeSelect, PageHeader, PageSkeleton, SectionTitle, Switch } from "@/components/ui";
-import { DL, RestrictedNote } from "@/components/admin/common";
+import { DL } from "@/components/admin/common";
 import { cn, formatDateTime } from "@/lib/utils";
 import type { WebhookType } from "@/types";
 
@@ -27,19 +26,10 @@ export default function SettingsPage() {
     return TABS.some((t) => t.id === h) ? h : "general";
   });
   const { data, error, loading, reload } = useService(getSettings);
-  const canSecurity = staffCan("admin.security");
-
-  const loggedInitial = React.useRef(false);
-  React.useEffect(() => {
-    if (loggedInitial.current) return;
-    loggedInitial.current = true;
-    if (tab === "security" && !canSecurity) logAccessDenied("/admin/settings#security");
-  }, [tab, canSecurity]);
 
   const choose = (t: Tab) => {
     setTab(t);
     window.history.replaceState(null, "", `#${t}`);
-    if (t === "security" && !canSecurity) logAccessDenied("/admin/settings#security");
   };
 
   if (error) return <ErrorState error={error} onRetry={reload} />;
@@ -62,7 +52,6 @@ export default function SettingsPage() {
               tab === t.id ? "border-primary text-primary" : "border-transparent text-slate hover:text-ink",
             )}
           >
-            {t.id === "security" && !canSecurity && <Lock className="size-3.5" aria-label="Restricted" />}
             {t.label}
           </button>
         ))}
@@ -72,7 +61,7 @@ export default function SettingsPage() {
         {tab === "integrations" && <Integrations />}
         {tab === "webhooks" && <WebhookSimulator events={data.webhookEvents} />}
         {tab === "backups" && <Backups settings={data.settings} />}
-        {tab === "security" && (canSecurity ? <Security mfa={data.settings.mfaRequiredForStaff} /> : <SecurityDenied />)}
+        {tab === "security" && <Security mfa={data.settings.mfaRequiredForStaff} />}
       </div>
     </>
   );
@@ -421,20 +410,20 @@ function Security({ mfa }: { mfa: boolean }) {
     <div className="max-w-2xl">
       <div className="mb-6 flex items-center gap-3">
         <ShieldCheck className="size-6 text-primary" aria-hidden />
-        <p className="text-slate">Security settings are visible to Super Admins only.</p>
+        <p className="text-slate">Security settings for the admin account and children&apos;s data.</p>
       </div>
       <ul className="divide-y divide-line border-y border-line">
         <li className="flex items-center justify-between gap-4 py-4">
           <div>
-            <div className="font-semibold">Require MFA for all staff</div>
-            <div className="text-sm text-slate">Staff must enter a 6-digit code at every sign-in. Strongly recommended; required for launch.</div>
+            <div className="font-semibold">Require MFA for admin sign-in</div>
+            <div className="text-sm text-slate">The admin must enter a 6-digit code at every sign-in. Strongly recommended; required for launch.</div>
           </div>
           <Switch
             checked={mfa}
             disabled={busy}
-            label="Require MFA for all staff"
+            label="Require MFA for admin sign-in"
             onCheckedChange={async (v) => {
-              if (!v && !confirm("Turning off MFA weakens security for every staff account. Continue?")) return;
+              if (!v && !confirm("Turning off MFA weakens security for the admin account. Continue?")) return;
               setBusy(true);
               try {
                 await updateSecurity({ mfaRequiredForStaff: v });
@@ -447,8 +436,8 @@ function Security({ mfa }: { mfa: boolean }) {
         </li>
         <li className="flex items-center justify-between gap-4 py-4">
           <div>
-            <div className="font-semibold">Staff session timeout</div>
-            <div className="text-sm text-slate">Sign staff out after 30 minutes of inactivity.</div>
+            <div className="font-semibold">Admin session timeout</div>
+            <div className="text-sm text-slate">Sign the admin out after 30 minutes of inactivity.</div>
           </div>
           <Badge tone="success">On</Badge>
         </li>
@@ -462,7 +451,7 @@ function Security({ mfa }: { mfa: boolean }) {
         <li className="flex items-center justify-between gap-4 py-4">
           <div>
             <div className="font-semibold">Unrestricted data exports</div>
-            <div className="text-sm text-slate">CSV exports limited to Super Admins and recorded in the audit log.</div>
+            <div className="text-sm text-slate">Only the admin can export CSV files, and every export is recorded in the audit log.</div>
           </div>
           <Badge tone="success">Restricted</Badge>
         </li>
@@ -471,12 +460,3 @@ function Security({ mfa }: { mfa: boolean }) {
   );
 }
 
-function SecurityDenied() {
-  return (
-    <div className="max-w-lg py-6">
-      <Lock className="size-8 text-amber-text" aria-hidden />
-      <h2 className="mt-3 font-display text-2xl font-bold">You do not have access</h2>
-      <RestrictedNote className="mt-2">Security settings are limited to Super Admins. This attempt has been recorded in the audit log.</RestrictedNote>
-    </div>
-  );
-}

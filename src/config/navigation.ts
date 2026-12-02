@@ -1,14 +1,13 @@
 /**
- * Per-role menus (3.6). Icons are lucide-react names resolved in the shell.
- * Staff menus are filtered by permission so each role sees only its own items.
+ * Menus per panel. Icons are lucide-react names resolved in the shell.
+ * Phase 1 has a single Admin role (no teacher portal, no staff roles), so admin items are not filtered.
  */
-import type { Permission } from "@/lib/permissions";
 
 export interface NavItem {
   href: string;
   label: string;
   icon: string;
-  perm?: Permission | Permission[]; // any-of
+  section?: string; // admin menu group heading
   badge?: string;
 }
 
@@ -41,38 +40,24 @@ export const learnerNav: NavItem[] = [
   { href: "/learn/workbooks", label: "Workbooks", icon: "FileText" },
 ];
 
-export const studioNav: NavItem[] = [
-  { href: "/studio", label: "Dashboard", icon: "LayoutDashboard", perm: ["studio.author", "studio.review"] },
-  { href: "/studio/courses", label: "Courses & Lessons", icon: "FolderTree", perm: ["studio.author", "studio.review"] },
-  { href: "/studio/questions", label: "Question Bank", icon: "ListChecks", perm: ["studio.author", "studio.review"] },
-  { href: "/studio/builder", label: "Quizzes & Mocks Builder", icon: "Blocks", perm: "studio.author" },
-  { href: "/studio/import", label: "Bulk Import", icon: "Upload", perm: "studio.author" },
-  { href: "/studio/drafts", label: "My Drafts", icon: "FilePen", perm: "studio.author" },
-  { href: "/studio/review", label: "Review Queue", icon: "ClipboardCheck", perm: "studio.review" },
-  { href: "/studio/versions", label: "Version History", icon: "History", perm: ["studio.author", "studio.review"] },
-];
-
 export const adminNav: NavItem[] = [
-  { href: "/admin", label: "Dashboard", icon: "LayoutDashboard", perm: "admin.view" },
-  { href: "/admin/products", label: "Products & Plans", icon: "Package", perm: "admin.products" },
-  { href: "/admin/orders", label: "Orders & Payments", icon: "Receipt", perm: "admin.orders" },
-  { href: "/admin/subscriptions", label: "Subscriptions", icon: "Repeat", perm: "admin.orders" },
-  { href: "/admin/refunds", label: "Refunds", icon: "Undo2", perm: "admin.refunds" },
-  { href: "/admin/parents", label: "Parents", icon: "Users", perm: "admin.users" },
-  { href: "/admin/learners", label: "Learners", icon: "Smile", perm: "admin.users" },
-  { href: "/admin/staff", label: "Staff & Roles", icon: "ShieldCheck", perm: "admin.users" },
-  { href: "/admin/revision-rules", label: "Revision Rules", icon: "Target", perm: "admin.revision_rules" },
-  { href: "/admin/email-templates", label: "Email Templates", icon: "Mail", perm: "admin.email_templates" },
-  { href: "/admin/support", label: "Support Tickets", icon: "LifeBuoy", perm: "admin.support" },
-  { href: "/admin/reports", label: "Reports", icon: "BarChart3", perm: "admin.reports" },
-  { href: "/admin/audit-log", label: "Audit Log", icon: "ScrollText", perm: "admin.audit" },
-  { href: "/admin/settings", label: "Settings", icon: "Settings", perm: "admin.settings" },
+  { href: "/admin", label: "Dashboard", icon: "LayoutDashboard" },
+  // Content (was the separate teacher portal; now part of admin)
+  { href: "/admin/courses", label: "Courses & Lessons", icon: "FolderTree", section: "Content" },
+  { href: "/admin/questions", label: "Question Bank", icon: "ListChecks", section: "Content" },
+  { href: "/admin/quizzes", label: "Quizzes & Mocks", icon: "Blocks", section: "Content" },
+  { href: "/admin/import", label: "Bulk Import", icon: "Upload", section: "Content" },
+  // Accounts & subscriptions
+  { href: "/admin/parents", label: "Parents", icon: "Users", section: "Accounts" },
+  { href: "/admin/learners", label: "Learners", icon: "Smile", section: "Accounts" },
+  { href: "/admin/subscriptions", label: "Subscriptions", icon: "Repeat", section: "Accounts" },
+  { href: "/admin/products", label: "Plans & Products", icon: "Package", section: "Accounts" },
+  { href: "/admin/orders", label: "Orders & Payments", icon: "Receipt", section: "Accounts" },
+  { href: "/admin/refunds", label: "Refunds", icon: "Undo2", section: "Accounts" },
+  // Operations
+  { href: "/admin/revision-rules", label: "Revision Rules", icon: "Target", section: "Operations" },
+  { href: "/admin/support", label: "Support Tickets", icon: "LifeBuoy", section: "Operations" },
+  { href: "/admin/reports", label: "Reports", icon: "BarChart3", section: "Operations" },
+  { href: "/admin/audit-log", label: "Audit Log", icon: "ScrollText", section: "Operations" },
+  { href: "/admin/settings", label: "Settings", icon: "Settings", section: "Operations" },
 ];
-
-/** Route prefix → permission needed (for direct-URL guarding in the staff shell). */
-export function requiredPermFor(pathname: string, items: NavItem[]): NavItem["perm"] | undefined {
-  const match = [...items]
-    .sort((a, b) => b.href.length - a.href.length)
-    .find((i) => pathname === i.href || pathname.startsWith(i.href + "/"));
-  return match?.perm;
-}

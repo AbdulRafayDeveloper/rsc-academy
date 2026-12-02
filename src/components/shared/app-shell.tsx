@@ -1,7 +1,8 @@
 "use client";
 /**
- * Shared portal shell for Parent, Studio and Admin: sidebar (drawer on mobile),
- * header with identity, role-aware menus, workspace switcher, command palette, route guard.
+ * Shared portal shell for Parent and Admin: sidebar (drawer on mobile),
+ * header with identity, menus, command palette, route guard.
+ * Phase 1: one Admin role covers content (courses, lessons, questions, quizzes) and operations.
  */
 import * as React from "react";
 import Link from "next/link";
@@ -12,22 +13,15 @@ import { Logo } from "@/components/brand";
 import { cn } from "@/lib/utils";
 import { useHydrated, useSession } from "@/lib/hooks";
 import { useDemoStore } from "@/lib/demo-db/store";
-import { adminNav, parentNav, requiredPermFor, studioNav, type NavItem } from "@/config/navigation";
-import { can, hasAdmin, hasStudio, ROLE_LABELS } from "@/lib/permissions";
-import { logAccessDenied, logout, setWorkspace } from "@/lib/services/auth";
+import { adminNav, parentNav, type NavItem } from "@/config/navigation";
+import { logout } from "@/lib/services/auth";
 import { Button, PageSkeleton } from "@/components/ui";
 import { AccessDenied, AskAGrownUp } from "./access-denied";
-import type { StaffRole } from "@/types";
-
-type Panel = "parent" | "studio" | "admin";
+type Panel = "parent" | "admin";
 
 function Icon({ name, className }: { name: string; className?: string }) {
   const C = (Icons as unknown as Record<string, React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>>)[name] ?? Icons.Circle;
   return <C className={className} aria-hidden />;
-}
-
-function filterNav(items: NavItem[], roles: StaffRole[]) {
-  return items.filter((i) => !i.perm || (Array.isArray(i.perm) ? i.perm.some((p) => can(roles, p)) : can(roles, i.perm)));
 }
 
 function isActive(pathname: string, href: string, root: string) {
@@ -62,25 +56,11 @@ export function AppShell({ panel, children }: { panel: Panel; children: React.Re
   // ---- identity & menus
   const staff = session.kind === "staff" ? db.staff.find((u) => u.id === session.staffId) : undefined;
   const parent = session.kind === "parent" ? db.parents.find((p) => p.id === session.parentId) : undefined;
-  const roles = staff?.roles ?? [];
+  const items: NavItem[] = panel === "parent" ? parentNav : adminNav;
 
-  let items: NavItem[] = [];
-  if (panel === "parent") items = parentNav;
-  if (panel === "studio") items = filterNav(studioNav, roles);
-  if (panel === "admin") items = filterNav(adminNav, roles);
+  // ---- guard (single Admin role: any signed-in staff account with MFA may use the whole admin panel)
+  const permitted = panel === "parent" ? session.kind === "parent" : !!staff && session.kind === "staff" && session.mfaPassed;
 
-  // ---- guard
-  const needPerm = panel === "parent" ? undefined : requiredPermFor(pathname, panel === "studio" ? studioNav : adminNav);
-  const permitted =
-    panel === "parent"
-      ? session.kind === "parent"
-      : !!staff &&
-        session.kind === "staff" &&
-        session.mfaPassed &&
-        (panel === "studio" ? hasStudio(roles) : hasAdmin(roles)) &&
-        (!needPerm || (Array.isArray(needPerm) ? needPerm.some((p) => can(roles, p)) : can(roles, needPerm)));
-
-  const loggedDenied = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (!hydrated) return;
     if (session.kind === "none") {
@@ -89,13 +69,8 @@ export function AppShell({ panel, children }: { panel: Panel; children: React.Re
     }
     if (session.kind === "staff" && !session.mfaPassed) {
       router.replace("/staff/mfa");
-      return;
     }
-    if (!permitted && session.kind === "staff" && loggedDenied.current !== pathname) {
-      loggedDenied.current = pathname;
-      logAccessDenied(pathname);
-    }
-  }, [hydrated, session, permitted, pathname, panel, router]);
+  }, [hydrated, session, pathname, panel, router]);
 
   if (!hydrated || session.kind === "none" || (session.kind === "staff" && !session.mfaPassed)) {
     return (
@@ -107,13 +82,8 @@ export function AppShell({ panel, children }: { panel: Panel; children: React.Re
   if (session.kind === "child") return <AskAGrownUp />;
   if (!permitted) return <AccessDenied panel={panel} />;
 
-  const root = panel === "parent" ? "/parent" : `/${panel}`;
-  const headerLabel =
-    panel === "parent"
-      ? `Parent · ${parent?.name.split(" ")[0]} ${parent?.name.split(" ")[1]?.[0] ?? ""}.`
-      : panel === "studio"
-        ? "Staff · Content"
-        : "Admin";
+  const root = panel === "parent" ? "/parent" : "/admin";
+  const headerLabel = panel === "parent" ? `Parent · ${parent?.name.split(" ")[0]} ${parent?.name.split(" ")[1]?.[0] ?? ""}.` : "Admin";
 
   const doLogout = async () => {
     await logout();
@@ -127,28 +97,13 @@ export function AppShell({ panel, children }: { panel: Panel; children: React.Re
           <Logo />
         </Link>
       </div>
-      {staff && hasStudio(roles) && hasAdmin(roles) && (
-        <div className="mx-4 mb-3 grid grid-cols-2 rounded-xl bg-lavender p-1 text-sm font-semibold" role="group" aria-label="Workspace">
-          {(["studio", "admin"] as const).map((w) => (
-            <button
-              key={w}
-              onClick={() => {
-                setWorkspace(w);
-                router.push(`/${w}`);
-              }}
-              className={cn("rounded-lg py-1.5", panel === w ? "bg-white text-primary shadow-sm" : "text-slate hover:text-ink")}
-              aria-pressed={panel === w}
-            >
-              {w === "studio" ? "Content Studio" : "Admin Console"}
-            </button>
-          ))}
-        </div>
-      )}
       <ul className="flex-1 space-y-0.5 overflow-y-auto px-3">
-        {items.map((i) => {
+        {items.map((i, idx) => {
           const active = isActive(pathname, i.href, root);
+          const heading = i.section && i.section !== items[idx - 1]?.section ? i.section : null;
           return (
             <li key={i.href}>
+              {heading && <div className="px-3 pb-1 pt-4 text-[11px] font-bold uppercase tracking-wider text-slate/80">{heading}</div>}
               <Link
                 href={i.href}
                 aria-current={active ? "page" : undefined}
@@ -169,7 +124,7 @@ export function AppShell({ panel, children }: { panel: Panel; children: React.Re
         {staff && (
           <div className="mb-3">
             <div className="font-semibold text-ink">{staff.name}</div>
-            <div className="text-xs text-slate">{roles.map((r) => ROLE_LABELS[r]).join(" + ")}</div>
+            <div className="text-xs text-slate">Admin</div>
           </div>
         )}
         {parent && (
@@ -302,7 +257,7 @@ function CommandPalette({
             ))}
           </Command.Group>
         )}
-        {panel !== "studio" && (
+        {
           <Command.Group heading="Products" className="px-2 text-xs font-semibold text-slate">
             {db.products
               .filter((p) => p.status === "live" || panel === "admin")
@@ -316,14 +271,14 @@ function CommandPalette({
                 </Command.Item>
               ))}
           </Command.Group>
-        )}
-        {panel === "studio" && (
+        }
+        {panel === "admin" && (
           <Command.Group heading="Questions" className="px-2 text-xs font-semibold text-slate">
             {db.questions.slice(0, 60).map((q) => (
               <Command.Item
                 key={q.id}
                 value={`${q.id} ${q.versions[q.versions.length - 1].prompt}`}
-                onSelect={() => go(`/studio/questions/${q.id}`)}
+                onSelect={() => go(`/admin/questions/${q.id}`)}
                 className="cursor-pointer truncate rounded-lg px-3 py-2.5 text-sm text-ink data-[selected=true]:bg-primary-soft"
               >
                 {q.id} · {q.versions[q.versions.length - 1].prompt}

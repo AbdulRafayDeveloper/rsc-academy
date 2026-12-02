@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Smartphone } from "lucide-react";
 import { Button, DemoTag } from "@/components/ui";
-import { StaffAuthFrame } from "@/components/studio/staff-auth-frame";
+import { StaffAuthFrame } from "@/components/content/staff-auth-frame";
 import { logout, staffVerifyMfa } from "@/lib/services/auth";
 import { useHydrated, useSession } from "@/lib/hooks";
 import { siteConfig } from "@/config/site";
@@ -16,7 +16,7 @@ function MfaInner() {
   const router = useRouter();
   const params = useSearchParams();
   const rawNext = params.get("next");
-  const next = rawNext && /^\/(studio|admin)(\/|$)/.test(rawNext) ? rawNext : null;
+  const next = rawNext && /^\/admin(\/|$)/.test(rawNext) ? rawNext : null;
   const hydrated = useHydrated();
   const session = useSession();
   const [digits, setDigits] = React.useState<string[]>(Array(6).fill(""));
@@ -27,7 +27,7 @@ function MfaInner() {
   React.useEffect(() => {
     if (!hydrated) return;
     if (session.kind !== "staff") router.replace("/staff/login");
-    else if (session.mfaPassed) window.location.replace(next ?? `/${session.workspace}`);
+    else if (session.mfaPassed) window.location.replace(next ?? "/admin");
   }, [hydrated, session, next, router]);
 
   const submit = async (code: string) => {
@@ -66,7 +66,7 @@ function MfaInner() {
   return (
     <StaffAuthFrame
       title="Enter your security code"
-      intro="Open your authenticator app and type the 6-digit code. Staff cannot reach the Studio or Admin Console without it."
+      intro="Open your authenticator app and type the 6-digit code. Nobody can reach the Admin Console without it."
       aside={
         <>
           <Smartphone className="mb-4 size-10 text-sun" aria-hidden />

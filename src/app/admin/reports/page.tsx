@@ -4,10 +4,9 @@ import { toast } from "sonner";
 import { Download } from "lucide-react";
 import { useService } from "@/lib/hooks";
 import { downloadText, exportReportCsv, getReport, type ReportKind } from "@/lib/services/reports";
-import { staffCan } from "@/lib/services/admin";
-import { Button, DisabledReason, ErrorState, Figure, FigureRow, NativeSelect, PageHeader, PageSkeleton, Progress, SectionTitle } from "@/components/ui";
+import { Button, ErrorState, Figure, FigureRow, NativeSelect, PageHeader, PageSkeleton, Progress, SectionTitle } from "@/components/ui";
 import { MultiLine, RevenueArea, SimpleBars } from "@/components/admin/lazy-charts";
-import { RestrictedNote, SUB_STATUS_LABEL } from "@/components/admin/common";
+import { SUB_STATUS_LABEL } from "@/components/admin/common";
 import { TYPE_LABEL } from "@/components/admin/labels";
 import { formatGBP } from "@/lib/utils";
 import type { Product, SubscriptionStatus } from "@/types";
@@ -23,7 +22,6 @@ const EXPORTS: { kind: ReportKind; label: string }[] = [
 export default function ReportsPage() {
   const [range, setRange] = React.useState(56);
   const { data, error, loading, reload } = useService(() => getReport(range), [range]);
-  const canExport = staffCan("admin.reports.export");
   const [busy, setBusy] = React.useState<ReportKind | null>(null);
 
   if (error) return <ErrorState error={error} onRetry={reload} />;
@@ -134,17 +132,12 @@ export default function ReportsPage() {
         <SectionTitle>
           <span id="export-h">Export CSV</span>
         </SectionTitle>
-        {!canExport && <RestrictedNote className="mb-4">CSV export is limited to Super Admins to prevent unrestricted data exports. Ask a Super Admin if you need a file.</RestrictedNote>}
         <div className="flex flex-wrap gap-2">
-          {EXPORTS.map((e) =>
-            canExport ? (
-              <Button key={e.kind} variant="outline" loading={busy === e.kind} onClick={() => doExport(e.kind)}>
-                <Download className="size-4" aria-hidden /> {e.label}
-              </Button>
-            ) : (
-              <DisabledReason key={e.kind} label={`${e.label} CSV`} reason="Only a Super Admin can export CSV files." icon={<Download className="size-4" aria-hidden />} />
-            ),
-          )}
+          {EXPORTS.map((e) => (
+            <Button key={e.kind} variant="outline" loading={busy === e.kind} onClick={() => doExport(e.kind)}>
+              <Download className="size-4" aria-hidden /> {e.label}
+            </Button>
+          ))}
         </div>
       </section>
     </>

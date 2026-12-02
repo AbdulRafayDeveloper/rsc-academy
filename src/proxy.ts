@@ -18,7 +18,7 @@ export function proxy(request: NextRequest) {
     if (kind !== "parent" && kind !== "child") return to(`/login?next=${next}`);
   }
 
-  if (/^\/(studio|admin)(\/|$)/.test(pathname)) {
+  if (/^\/admin(\/|$)/.test(pathname)) {
     if (kind === "staff_pending") return to(`/staff/mfa?next=${next}`);
     if (kind !== "staff") return to(`/staff/login?next=${next}`);
   }
@@ -32,5 +32,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/parent/:path*", "/studio/:path*", "/admin/:path*", "/learn/:path*"],
+  matcher: ["/parent/:path*", "/admin/:path*", "/learn/:path*"],
 };

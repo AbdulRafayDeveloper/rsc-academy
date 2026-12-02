@@ -25,7 +25,7 @@ export default function AdminDashboard() {
       <PageHeader
         eyebrow="Admin Console"
         title="Dashboard"
-        description="Revenue, sign-ups, subscriptions and support at a glance. All figures are demo data."
+        description="Accounts, subscriptions, revenue and support at a glance. All figures are demo data."
         actions={
           <NativeSelect aria-label="Date range" value={range} onChange={(e) => setRange(Number(e.target.value))} className="h-10 w-auto">
             <option value={28}>Last 4 weeks</option>
@@ -34,6 +34,12 @@ export default function AdminDashboard() {
           </NativeSelect>
         }
       />
+
+      <FigureRow className="mb-6">
+        <Figure label="Parent accounts" value={r.totals.parents} hint="buy the plan" />
+        <Figure label="Learners" value={r.totals.learners} hint="children using it" />
+        <Figure label="Subscribers" value={r.totals.subscribers} hint="parents with a plan" tone="good" />
+      </FigureRow>
 
       <FigureRow className="mb-10">
         <Figure label="Revenue" value={formatGBP(r.totals.revenuePence)} hint={r.totals.refundedPence ? `${formatGBP(r.totals.refundedPence)} refunded` : "incl. VAT"} />
@@ -120,9 +126,12 @@ export default function AdminDashboard() {
               ))}
             {(tickets.data ?? []).filter((t) => t.status === "open").length === 0 && <li className="py-6 text-sm text-slate">No open tickets. Nice.</li>}
           </ul>
-          {r.totals.inReview > 0 && (
+          {r.totals.draftContent > 0 && (
             <p className="mt-4 text-sm text-slate">
-              <Badge tone="info">{r.totals.inReview}</Badge> content item{r.totals.inReview === 1 ? "" : "s"} waiting in the Studio review queue.
+              <Badge tone="info">{r.totals.draftContent}</Badge> content item{r.totals.draftContent === 1 ? "" : "s"} saved as draft, not yet published.{" "}
+              <Link href="/admin/questions" className="font-semibold text-primary hover:underline">
+                Open content
+              </Link>
             </p>
           )}
         </section>

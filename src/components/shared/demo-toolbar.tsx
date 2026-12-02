@@ -22,10 +22,7 @@ export const DEMO_ACCOUNTS: { label: string; hint: string; target: DemoTarget; h
   { label: "Parent: James (failed payment)", hint: "Grace period", target: { kind: "parent", email: "late@demo.rsc-academy.test" }, home: "/parent/billing" },
   { label: "Child: Ayaan (Year 5, 11+)", hint: "PIN 1234", target: { kind: "child", childId: "ch-ayaan" }, home: "/learn" },
   { label: "Child: Zara (Year 3)", hint: "PIN 5678", target: { kind: "child", childId: "ch-zara" }, home: "/learn" },
-  { label: "Teacher: Tom", hint: "Drafts + a rejected item", target: { kind: "staff", email: "teacher@demo.rsc-academy.test" }, home: "/studio" },
-  { label: "Approver + Teacher: Shola", hint: "Review queue", target: { kind: "staff", email: "shola@demo.rsc-academy.test" }, home: "/studio/review" },
-  { label: "Operations Admin: Priya", hint: "No security, no export", target: { kind: "staff", email: "ops@demo.rsc-academy.test" }, home: "/admin" },
-  { label: "Super Admin: Daniel", hint: "Everything", target: { kind: "staff", email: "super@demo.rsc-academy.test" }, home: "/admin" },
+  { label: "Admin: Daniel", hint: "Content, accounts, subscriptions", target: { kind: "staff", email: "admin@demo.rsc-academy.test" }, home: "/admin" },
 ];
 
 export function DemoToolbar() {

@@ -347,10 +347,10 @@ export default function ImportPage() {
           <CheckCircle2 className="size-10 text-mint-text" aria-hidden />
           <h2 className="mt-3 font-display text-2xl font-bold text-ink">{imported.length} questions imported as drafts</h2>
           <p className="mt-1 text-slate">
-            {imported[0]} to {imported[imported.length - 1]}. They are not live: submit them for review from the Question Bank, and an approver will check them.
+            {imported[0]} to {imported[imported.length - 1]}. They are not live yet: select them in the Question Bank and press Publish.
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link href="/studio/questions?status=draft">
+            <Link href="/admin/questions?status=draft">
               <Button>Open drafts in the Question Bank</Button>
             </Link>
             <Button variant="outline" onClick={reset}>

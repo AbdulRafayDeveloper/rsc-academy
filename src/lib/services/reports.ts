@@ -1,13 +1,13 @@
 "use client";
 /**
  * Reports (M12.5): revenue, sign-ups, active subscriptions, usage, completion.
- * CSV export is Super Admin only (Ops Admin sees a disabled button with an explanation).
+ * CSV export is admin only and every export is written to the audit log.
  */
 import { getDB, mutateDB } from "@/lib/demo-db/store";
 import { nowMs } from "@/lib/demo-db/clock";
-import { latency, ServiceError } from "./_base";
+import { latency } from "./_base";
 import { writeAudit } from "./audit";
-import { requirePerm } from "./admin";
+import { requireAdmin } from "./admin";
 import { subscriptionGivesAccess } from "./entitlements";
 
 const DAY = 86_400_000;
@@ -28,7 +28,7 @@ function weekLabel(ms: number) {
 
 export async function getReport(rangeDays = 56) {
   await latency();
-  requirePerm("admin.reports");
+  requireAdmin();
   const db = getDB();
   const now = nowMs();
   const from = now - rangeDays * DAY;
@@ -107,7 +107,13 @@ export async function getReport(rangeDays = 56) {
       attempts: db.attempts.filter((a) => inRange(a.submittedAt ?? a.startedAt)).length,
       lessonsCompleted: db.lessonProgress.filter((l) => inRange(l.completedAt)).length,
       pendingRefunds: db.refunds.filter((r) => r.status === "pending").length,
-      inReview: db.reviews.filter((r) => r.status === "in_review").length,
+      draftContent:
+        db.questions.filter((q) => q.status === "draft").length +
+        db.lessons.filter((l) => l.status === "draft").length +
+        db.assessments.filter((a) => a.status === "draft").length,
+      parents: db.parents.length,
+      learners: db.children.length,
+      subscribers: new Set(db.subscriptions.filter((s) => s.status !== "cancelled").map((s) => s.parentId)).size,
     },
     subsByStatus,
     salesByType,
@@ -127,14 +133,10 @@ export const toCsv = (rows: Record<string, unknown>[]) => {
   return [head.join(","), ...rows.map((r) => head.map((h) => csvCell(r[h])).join(","))].join("\n");
 };
 
-/** CSV export: Super Admin only (unrestricted exports are not allowed for Ops Admin). */
+/** CSV export (admin). Every export is recorded in the audit log. */
 export async function exportReportCsv(kind: ReportKind): Promise<{ filename: string; csv: string }> {
   await latency();
-  const user = requirePerm("admin.reports");
-  if (!user.roles.includes("super_admin")) {
-    mutateDB((db) => writeAudit(db, "report.export_denied", `Report ${kind}`, "CSV export is Super Admin only"));
-    throw new ServiceError("Only a Super Admin can export CSV files.", "forbidden");
-  }
+  requireAdmin();
   const db = getDB();
   let rows: Record<string, unknown>[] = [];
   switch (kind) {

@@ -24,11 +24,10 @@ Then open **http://localhost:3000/demo** for the guided walkthrough and one-clic
 | Parent (new) | `new@demo.rsc-academy.test` | `Demo@1234` | Verified, no purchases: use it to buy one workbook |
 | Parent (unverified) | `unverified@demo.rsc-academy.test` | `Demo@1234` | Shows the verify-email gate |
 | Parent (failed payment) | `late@demo.rsc-academy.test` | `Demo@1234` | Subscription in grace period |
-| Teacher | `teacher@demo.rsc-academy.test` | `Demo@1234` | Drafts, one rejected item with comments |
-| Approver + Teacher (Shola) | `shola@demo.rsc-academy.test` | `Demo@1234` | Review queue; cannot approve her own drafts |
-| Operations Admin | `ops@demo.rsc-academy.test` | `Demo@1234` | No security settings, CSV export disabled |
-| Super Admin | `super@demo.rsc-academy.test` | `Demo@1234` | Everything |
-| Staff MFA code | n/a | `123456` | Shown on the staff login page in demo mode |
+| Admin (Daniel) | `admin@demo.rsc-academy.test` | `Demo@1234` | The only staff account in Phase 1: content (courses, lessons, questions, quizzes, import), parents, learners, subscriptions, audit log |
+| Admin MFA code | n/a | `123456` | Shown on the admin login page in demo mode |
+
+**Phase 1 cleanup:** there is no teacher portal, no review/approval step, no version history screen, no staff roles and no email-template editor. The admin creates content and publishes it directly. See `docs/PHASE1_CLEANUP.md`.
 
 Demo checkout cards: `4242 4242 4242 4242` succeeds and `4000 0000 0000 0002` is declined. No card data is stored, only the brand and last 4 digits.
 
@@ -68,10 +67,10 @@ See `.env.example`:
 
 ```
 src/
-  app/                 routes: public site, (auth), checkout, parent, learn, studio, admin, demo, design-system
+  app/                 routes: public site, (auth), checkout, parent, learn, admin (incl. content), demo, design-system
   components/          ui/ (primitives), brand/ (logo, avatars, mascot, hand-drawn marks),
-                       shared/ (app shell, demo toolbar, access screens), marketing/, parent/, learner/, studio/, admin/
-  config/              site.ts (all brand strings), navigation.ts (per-role menus)
+                       shared/ (app shell, demo toolbar, access screens), marketing/, parent/, learner/, content/ (admin content editors), admin/
+  config/              site.ts (all brand strings), navigation.ts (parent and admin menus)
   lib/
     demo-db/           schema seed (seed/content.ts, seed/questions.ts, seed/index.ts), store.ts (Zustand + localStorage), clock.ts, hash.ts
     services/          async service layer: auth, entitlements, checkout, webhooks, scheduler, marking, email, audit, ...

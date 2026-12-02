@@ -1,7 +1,7 @@
 "use client";
 /**
- * Admin Console services (M4.1, M12.1 – M12.6). Every call checks the staff permission
- * matrix and writes an audit entry for every change.
+ * Admin Console services. Phase 1 has a single Admin role: every call checks that an admin
+ * is signed in and writes an audit entry for every change.
  */
 import type {
   AppSettings,
@@ -13,15 +13,12 @@ import type {
   Product,
   RefundRequest,
   RevisionRule,
-  StaffRole,
   StaffUser,
   Subscription,
   Ticket,
 } from "@/types";
 import { getDB, mutateDB } from "@/lib/demo-db/store";
 import { nowISO, nowMs } from "@/lib/demo-db/clock";
-import { hashSecret } from "@/lib/demo-db/hash";
-import { can, type Permission } from "@/lib/permissions";
 import { formatGBP, uid } from "@/lib/utils";
 import { latency, requireStaff, ServiceError } from "./_base";
 import { writeAudit } from "./audit";
@@ -29,21 +26,15 @@ import { sendEmail } from "./email";
 import { isEntitlementActive } from "./entitlements";
 import { refundOrder } from "./webhooks";
 
-/* ---------------- permission helper ---------------- */
-export function requirePerm(perm: Permission) {
-  const user = requireStaff();
-  if (!can(user.roles, perm)) throw new ServiceError("You do not have permission to do this.", "forbidden");
-  return user;
+/* ---------------- guard helper ---------------- */
+export function requireAdmin() {
+  return requireStaff();
 }
 
-/** Current staff user + their roles (for UI decisions such as disabled buttons). */
+/** Current signed-in admin (for UI decisions). */
 export function currentStaff(): StaffUser | undefined {
   const s = getDB().session;
   return s.kind === "staff" ? getDB().staff.find((u) => u.id === s.staffId) : undefined;
-}
-export function staffCan(perm: Permission): boolean {
-  const u = currentStaff();
-  return !!u && can(u.roles, perm);
 }
 
 /* ======================================================================
@@ -51,7 +42,7 @@ export function staffCan(perm: Permission): boolean {
    ====================================================================== */
 export async function listProducts() {
   await latency();
-  requirePerm("admin.products");
+  requireAdmin();
   const db = getDB();
   return db.products.map((p) => ({
     ...p,
@@ -61,7 +52,7 @@ export async function listProducts() {
 
 export async function getProduct(id: string) {
   await latency();
-  requirePerm("admin.products");
+  requireAdmin();
   const p = getDB().products.find((x) => x.id === id);
   if (!p) throw new ServiceError("Product not found.", "not_found");
   return p;
@@ -88,7 +79,7 @@ const slugify = (s: string) =>
 
 export async function saveProduct(input: ProductInput) {
   await latency();
-  requirePerm("admin.products");
+  requireAdmin();
   if (!input.title.trim()) throw new ServiceError("Title is required.");
   if (!Number.isInteger(input.pricePence) || input.pricePence < 0) throw new ServiceError("Price must be zero or more.");
   if (input.accessType === "fixed_days" && (!input.fixedDays || input.fixedDays < 1))
@@ -131,7 +122,7 @@ export async function saveProduct(input: ProductInput) {
 
 export async function setProductStatus(id: string, status: Product["status"]) {
   await latency();
-  requirePerm("admin.products");
+  requireAdmin();
   mutateDB((db) => {
     const p = db.products.find((x) => x.id === id);
     if (!p) return;
@@ -145,7 +136,7 @@ export async function setProductStatus(id: string, status: Product["status"]) {
    ====================================================================== */
 export async function listOrders() {
   await latency();
-  requirePerm("admin.orders");
+  requireAdmin();
   const db = getDB();
   return db.orders
     .map((o) => ({
@@ -159,7 +150,7 @@ export async function listOrders() {
 
 export async function getOrder(id: string) {
   await latency();
-  requirePerm("admin.orders");
+  requireAdmin();
   const db = getDB();
   const order = db.orders.find((o) => o.id === id);
   if (!order) throw new ServiceError("Order not found.", "not_found");
@@ -179,7 +170,7 @@ export async function getOrder(id: string) {
 /** Failed/renewal payments that are not tied to an order (subscription invoices). */
 export async function listPayments() {
   await latency();
-  requirePerm("admin.orders");
+  requireAdmin();
   const db = getDB();
   return db.payments
     .map((p) => ({ ...p, parentName: db.parents.find((x) => x.id === p.parentId)?.name ?? "Unknown" }))
@@ -191,7 +182,7 @@ export async function listPayments() {
    ====================================================================== */
 export async function listSubscriptions() {
   await latency();
-  requirePerm("admin.orders");
+  requireAdmin();
   const db = getDB();
   return db.subscriptions.map((s) => ({
     ...s,
@@ -207,7 +198,7 @@ export async function listSubscriptions() {
 
 export async function adminSetCancelAtPeriodEnd(subId: string, cancel: boolean, reason: string) {
   await latency();
-  requirePerm("admin.orders");
+  requireAdmin();
   if (reason.trim().length < 5) throw new ServiceError("Please give a reason (at least 5 characters).");
   mutateDB((db) => {
     const s = db.subscriptions.find((x) => x.id === subId);
@@ -238,7 +229,7 @@ export async function adminSetCancelAtPeriodEnd(subId: string, cancel: boolean, 
    ====================================================================== */
 export async function listRefunds() {
   await latency();
-  requirePerm("admin.refunds");
+  requireAdmin();
   const db = getDB();
   return db.refunds
     .map((r) => {
@@ -256,7 +247,7 @@ export async function listRefunds() {
 }
 
 export async function approveRefund(refundId: string, note: string) {
-  const user = requirePerm("admin.refunds");
+  const user = requireAdmin();
   const r = getDB().refunds.find((x) => x.id === refundId);
   if (!r) throw new ServiceError("Refund request not found.", "not_found");
   if (r.status !== "pending") throw new ServiceError("This request has already been decided.", "conflict");
@@ -274,7 +265,7 @@ export async function approveRefund(refundId: string, note: string) {
 
 export async function declineRefund(refundId: string, note: string) {
   await latency();
-  const user = requirePerm("admin.refunds");
+  const user = requireAdmin();
   if (note.trim().length < 5) throw new ServiceError("Please explain why (at least 5 characters). The parent will see this.");
   mutateDB((db) => {
     const r = db.refunds.find((x) => x.id === refundId);
@@ -303,7 +294,7 @@ export async function declineRefund(refundId: string, note: string) {
    ====================================================================== */
 export async function listParents() {
   await latency();
-  requirePerm("admin.users");
+  requireAdmin();
   const db = getDB();
   const now = nowMs();
   return db.parents.map((p) => {
@@ -321,7 +312,7 @@ export async function listParents() {
 
 export async function getParentDetail(id: string) {
   await latency();
-  requirePerm("admin.users");
+  requireAdmin();
   const db = getDB();
   const parent = db.parents.find((p) => p.id === id);
   if (!parent) throw new ServiceError("Parent not found.", "not_found");
@@ -346,7 +337,7 @@ export async function getParentDetail(id: string) {
 
 export async function grantAccess(input: { parentId: string; productId: string; childIds: string[]; reason: string; days?: number }) {
   await latency();
-  requirePerm("admin.users");
+  requireAdmin();
   if (input.reason.trim().length < 5) throw new ServiceError("A reason is required (at least 5 characters). It is saved in the audit log.");
   const db0 = getDB();
   const product = db0.products.find((p) => p.id === input.productId);
@@ -386,7 +377,7 @@ export async function grantAccess(input: { parentId: string; productId: string; 
 
 export async function revokeAccess(entitlementId: string, reason: string) {
   await latency();
-  requirePerm("admin.users");
+  requireAdmin();
   if (reason.trim().length < 5) throw new ServiceError("A reason is required (at least 5 characters). It is saved in the audit log.");
   mutateDB((db) => {
     const e = db.entitlements.find((x) => x.id === entitlementId);
@@ -402,7 +393,7 @@ export async function revokeAccess(entitlementId: string, reason: string) {
 
 export async function listLearners() {
   await latency();
-  requirePerm("admin.users");
+  requireAdmin();
   const db = getDB();
   const now = nowMs();
   return db.children.map((c) => {
@@ -421,7 +412,7 @@ export async function listLearners() {
 
 export async function unlockLearner(childId: string, reason: string) {
   await latency();
-  requirePerm("admin.users");
+  requireAdmin();
   if (reason.trim().length < 5) throw new ServiceError("A reason is required (at least 5 characters).");
   mutateDB((db) => {
     const c = db.children.find((x) => x.id === childId);
@@ -434,73 +425,11 @@ export async function unlockLearner(childId: string, reason: string) {
 }
 
 /* ======================================================================
-   Staff & roles (only Super Admin changes roles)
-   ====================================================================== */
-export async function listStaff() {
-  await latency();
-  requirePerm("admin.users");
-  return getDB().staff;
-}
-
-export async function inviteStaff(input: { name: string; email: string; roles: StaffRole[] }) {
-  await latency();
-  requirePerm("admin.staff.roles");
-  const email = input.email.trim().toLowerCase();
-  if (!input.name.trim()) throw new ServiceError("Name is required.");
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new ServiceError("Enter a valid email address.");
-  if (input.roles.length === 0) throw new ServiceError("Pick at least one role.");
-  if (getDB().staff.some((s) => s.email === email)) throw new ServiceError("This person is already on the team.", "conflict");
-  mutateDB((db) => {
-    db.staff.push({
-      id: uid("staff"),
-      name: input.name.trim(),
-      email,
-      passwordHash: hashSecret(uid("invite")),
-      roles: input.roles,
-      mfaEnabled: false,
-      status: "invited",
-    });
-    writeAudit(db, "staff.invite", `Staff ${input.name.trim()}`, `Roles: ${input.roles.join(", ")}`);
-  });
-}
-
-export async function setStaffRoles(staffId: string, roles: StaffRole[]) {
-  await latency();
-  const me = requirePerm("admin.staff.roles");
-  const db0 = getDB();
-  const target = db0.staff.find((s) => s.id === staffId);
-  if (!target) throw new ServiceError("Staff member not found.", "not_found");
-  if (roles.length === 0) throw new ServiceError("A staff member needs at least one role. Disable the account instead.");
-  const supersAfter = db0.staff.filter((s) => s.status === "active" && (s.id === staffId ? roles : s.roles).includes("super_admin"));
-  if (supersAfter.length === 0) throw new ServiceError("There must always be at least one Super Admin.", "conflict");
-  if (supersAfter.length > 2) throw new ServiceError("Keep Super Admin to 1 or 2 people (least privilege).", "conflict");
-  if (staffId === me.id && !roles.includes("super_admin")) throw new ServiceError("You cannot remove your own Super Admin role.", "conflict");
-  mutateDB((db) => {
-    const t = db.staff.find((s) => s.id === staffId)!;
-    const before = t.roles.join(", ");
-    t.roles = roles;
-    writeAudit(db, "staff.role_change", `Staff ${t.name}`, `${before} → ${roles.join(", ")}`);
-  });
-}
-
-export async function setStaffStatus(staffId: string, status: StaffUser["status"]) {
-  await latency();
-  const me = requirePerm("admin.staff.roles");
-  if (staffId === me.id) throw new ServiceError("You cannot disable your own account.", "conflict");
-  mutateDB((db) => {
-    const t = db.staff.find((s) => s.id === staffId);
-    if (!t) return;
-    t.status = status;
-    writeAudit(db, status === "disabled" ? "staff.disable" : "staff.enable", `Staff ${t.name}`);
-  });
-}
-
-/* ======================================================================
    Revision rules (versioned, editable without code)
    ====================================================================== */
 export async function listRevisionRules() {
   await latency();
-  requirePerm("admin.revision_rules");
+  requireAdmin();
   const db = getDB();
   return {
     rules: db.revisionRules.map((r) => {
@@ -532,7 +461,7 @@ export async function saveRevisionRule(input: {
   assessmentIds: string[];
 }) {
   await latency();
-  const user = requirePerm("admin.revision_rules");
+  const user = requireAdmin();
   if (input.thresholdPct < 1 || input.thresholdPct > 100) throw new ServiceError("Threshold must be between 1 and 100%.");
   if (input.lessonIds.length + input.assessmentIds.length === 0) throw new ServiceError("Pick at least one lesson or quiz to assign.");
   let id = input.id;
@@ -565,7 +494,7 @@ export async function saveRevisionRule(input: {
 
 export async function setRevisionRuleActive(id: string, active: boolean) {
   await latency();
-  requirePerm("admin.revision_rules");
+  requireAdmin();
   mutateDB((db) => {
     const r = db.revisionRules.find((x) => x.id === id);
     if (!r) return;
@@ -579,13 +508,13 @@ export async function setRevisionRuleActive(id: string, active: boolean) {
    ====================================================================== */
 export async function listTickets() {
   await latency();
-  requirePerm("admin.support");
+  requireAdmin();
   return [...getDB().tickets].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export async function getTicket(id: string) {
   await latency();
-  requirePerm("admin.support");
+  requireAdmin();
   const db = getDB();
   const t = db.tickets.find((x) => x.id === id);
   if (!t) throw new ServiceError("Ticket not found.", "not_found");
@@ -594,7 +523,7 @@ export async function getTicket(id: string) {
 
 export async function replyTicket(id: string, text: string, close: boolean) {
   await latency();
-  const user = requirePerm("admin.support");
+  const user = requireAdmin();
   if (text.trim().length < 2) throw new ServiceError("Write a reply first.");
   mutateDB((db) => {
     const t = db.tickets.find((x) => x.id === id);
@@ -626,7 +555,7 @@ export async function replyTicket(id: string, text: string, close: boolean) {
 
 export async function setTicketStatus(id: string, status: Ticket["status"]) {
   await latency();
-  requirePerm("admin.support");
+  requireAdmin();
   mutateDB((db) => {
     const t = db.tickets.find((x) => x.id === id);
     if (!t) return;
@@ -640,14 +569,14 @@ export async function setTicketStatus(id: string, status: Ticket["status"]) {
    ====================================================================== */
 export async function getSettings() {
   await latency();
-  requirePerm("admin.settings");
+  requireAdmin();
   const db = getDB();
   return { settings: db.settings, webhookEvents: db.webhookEvents.slice(-50).reverse() };
 }
 
 export async function updateSettings(patch: Partial<Pick<AppSettings, "vatRatePct" | "gracePeriodDays" | "pinLockoutCount">>) {
   await latency();
-  requirePerm("admin.settings");
+  requireAdmin();
   if (patch.vatRatePct !== undefined && (patch.vatRatePct < 0 || patch.vatRatePct > 50)) throw new ServiceError("VAT must be between 0 and 50%.");
   if (patch.gracePeriodDays !== undefined && (patch.gracePeriodDays < 1 || patch.gracePeriodDays > 30)) throw new ServiceError("Grace period must be 1 to 30 days.");
   if (patch.pinLockoutCount !== undefined && (patch.pinLockoutCount < 3 || patch.pinLockoutCount > 10)) throw new ServiceError("PIN lockout must be 3 to 10 attempts.");
@@ -662,7 +591,7 @@ export async function updateSettings(patch: Partial<Pick<AppSettings, "vatRatePc
 
 export async function updateSecurity(patch: Pick<AppSettings, "mfaRequiredForStaff">) {
   await latency();
-  requirePerm("admin.security");
+  requireAdmin();
   mutateDB((db) => {
     db.settings.mfaRequiredForStaff = patch.mfaRequiredForStaff;
     writeAudit(db, "security.update", "Security", `MFA required for staff: ${patch.mfaRequiredForStaff ? "on" : "off"}`);
@@ -671,7 +600,7 @@ export async function updateSecurity(patch: Pick<AppSettings, "mfaRequiredForSta
 
 export async function runBackup() {
   await latency(500, 900);
-  requirePerm("admin.settings");
+  requireAdmin();
   mutateDB((db) => {
     db.settings.lastBackupAt = nowISO();
     writeAudit(db, "backup.run", "Backups", "Manual backup completed (demo)");
@@ -681,7 +610,7 @@ export async function runBackup() {
 /** Demo restore test: snapshots the db, "restores" it into a scratch copy and verifies record counts. */
 export async function testRestore() {
   await latency(800, 1400);
-  requirePerm("admin.settings");
+  requireAdmin();
   const snapshot = JSON.stringify(getDB());
   const restored = JSON.parse(snapshot) as ReturnType<typeof getDB>;
   const db = getDB();
@@ -712,7 +641,7 @@ export interface AuditFilter {
 
 export async function queryAudit(f: AuditFilter = {}): Promise<{ entries: AuditLogEntry[]; actors: { id: string; name: string }[]; actions: string[] }> {
   await latency();
-  requirePerm("admin.audit");
+  requireAdmin();
   const db = getDB();
   const q = f.q?.toLowerCase().trim();
   const entries = db.auditLog

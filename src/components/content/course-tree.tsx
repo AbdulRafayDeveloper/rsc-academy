@@ -121,11 +121,6 @@ function AddInline({ label, onAdd }: { label: string; onAdd: (title: string) => 
   );
 }
 
-function lessonStatus(l: Lesson) {
-  if (l.pendingDraft) return l.pendingDraft.inReview ? "in_review" : l.pendingDraft.rejected ? "rejected" : "draft";
-  return l.status;
-}
-
 function LessonList({ topicId, lessons, canEdit }: { topicId: string; lessons: Lesson[]; canEdit: boolean }) {
   const { move, dragProps, dragId, overId } = useReorderable(lessons, "lesson", topicId, canEdit);
   return (
@@ -138,11 +133,11 @@ function LessonList({ topicId, lessons, canEdit }: { topicId: string; lessons: L
         >
           {canEdit && <GripVertical className="size-4 shrink-0 cursor-grab text-slate/60" aria-hidden />}
           <FileVideo className="size-4 shrink-0 text-slate" aria-hidden />
-          <Link href={`/studio/lessons/${l.id}`} className="min-w-0 flex-1 truncate text-ink hover:text-primary hover:underline">
-            {l.pendingDraft?.title ?? l.title}
+          <Link href={`/admin/lessons/${l.id}`} className="min-w-0 flex-1 truncate text-ink hover:text-primary hover:underline">
+            {l.title}
           </Link>
-          <span className="hidden text-xs text-slate tabular sm:inline">{l.durationMin} min · v{l.version}</span>
-          <StatusBadge status={lessonStatus(l)} />
+          <span className="hidden text-xs text-slate tabular sm:inline">{l.durationMin} min</span>
+          <StatusBadge status={l.status} />
           {canEdit && <MoveButtons label={l.title} first={i === 0} last={i === lessons.length - 1} onUp={() => move(l.id, -1)} onDown={() => move(l.id, 1)} />}
         </li>
       ))}

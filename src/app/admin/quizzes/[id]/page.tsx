@@ -2,13 +2,12 @@
 import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Info, Minus, Plus, Save, Search, Send, Timer } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Info, Minus, Plus, Rocket, Save, Search, Timer } from "lucide-react";
 import { Button, EmptyState, ErrorState, Field, Input, NativeSelect, PageHeader, PageSkeleton, SectionTitle, Switch, Textarea } from "@/components/ui";
-import { Breadcrumbs, ChildQuestionPreview, DIFFICULTY_LABEL, StatusBadge, TYPE_LABEL, yearLabel } from "@/components/studio/common";
+import { Breadcrumbs, ChildQuestionPreview, DIFFICULTY_LABEL, StatusBadge, TYPE_LABEL, yearLabel } from "@/components/content/common";
 import { useService, useSession } from "@/lib/hooks";
 import { useDemoStore } from "@/lib/demo-db/store";
-import { assessmentInputSchema, getAssessment, latestVersion, saveAssessment, submitForReview, type AssessmentInput } from "@/lib/services/content-workflow";
-import { can } from "@/lib/permissions";
+import { assessmentInputSchema, getAssessment, latestVersion, publishContent, saveAssessment, type AssessmentInput } from "@/lib/services/content-workflow";
 import { cn } from "@/lib/utils";
 import type { RevealRule } from "@/types";
 
@@ -28,7 +27,7 @@ function Builder({ data }: { data: Awaited<ReturnType<typeof getAssessment>> | n
   const session = useSession();
   const db = useDemoStore((s) => s.db);
   const me = session.kind === "staff" ? db.staff.find((u) => u.id === session.staffId) : undefined;
-  const isAuthor = !!me && can(me.roles, "studio.author");
+  const isAuthor = !!me;
   const a = data?.assessment;
 
   const [title, setTitle] = React.useState(a?.title ?? "");
@@ -49,7 +48,8 @@ function Builder({ data }: { data: Awaited<ReturnType<typeof getAssessment>> | n
   const [fType, setFType] = React.useState("");
   const [fDiff, setFDiff] = React.useState("");
 
-  const readOnly = !isAuthor || a?.status === "in_review";
+  const readOnly = !isAuthor;
+  const live = a?.status === "published";
   const courseId = year === "11plus" ? "c-11plus" : `c-y${year}`;
   const topics = db.topics.filter((t) => t.courseId === courseId);
   const bank = db.questions.filter(
@@ -85,7 +85,7 @@ function Builder({ data }: { data: Awaited<ReturnType<typeof getAssessment>> | n
     settings: { ...settings, timeLimitMin: timed ? (settings.timeLimitMin ?? 20) : undefined },
   });
 
-  const save = async (submit: boolean) => {
+  const save = async (publish: boolean) => {
     const r = assessmentInputSchema.safeParse(input());
     if (!r.success) {
       setErr(r.error.issues[0]?.message);
@@ -93,14 +93,14 @@ function Builder({ data }: { data: Awaited<ReturnType<typeof getAssessment>> | n
       return;
     }
     setErr(undefined);
-    setBusy(submit ? "submit" : "save");
+    setBusy(publish ? "publish" : "save");
     try {
       const id = await saveAssessment(a?.id ?? null, input());
-      if (submit) {
-        await submitForReview("assessment", id);
-        toast.success("Sent for review");
-      } else toast.success("Saved as draft");
-      if (!a) router.replace(`/studio/builder/${id}`);
+      if (publish) {
+        await publishContent("assessment", id);
+        toast.success("Published", { description: "Children with access can take it now." });
+      } else toast.success(live ? "Changes saved and live" : "Saved as draft");
+      if (!a) router.replace(`/admin/quizzes/${id}`);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -110,27 +110,25 @@ function Builder({ data }: { data: Awaited<ReturnType<typeof getAssessment>> | n
 
   return (
     <>
-      <Breadcrumbs items={[{ href: "/studio", label: "Studio" }, { href: "/studio/builder", label: "Quizzes & Mocks" }, { label: a?.title ?? "New" }]} />
+      <Breadcrumbs items={[{ href: "/admin", label: "Admin" }, { href: "/admin/quizzes", label: "Quizzes & Mocks" }, { label: a?.title ?? "New" }]} />
       <PageHeader
         title={a ? a.title : "New quiz or mock"}
         description={
           a ? (
             <span className="flex flex-wrap items-center gap-2">
-              <StatusBadge status={a.status} /> v{a.currentVersion}
-              {a.publishedVersion ? ` · live v${a.publishedVersion}` : ""}
+              <StatusBadge status={a.status} /> {live ? "Children can take it" : "Not live yet"}
             </span>
           ) : (
             "Only published questions can be added, so children never see unchecked content."
           )
         }
       />
-      {a?.status === "published" && isAuthor && (
+      {live && isAuthor && (
         <p className="mb-6 flex gap-2 border-l-4 border-primary bg-primary-soft/60 px-4 py-3 text-sm">
           <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-          This is live. Saving creates v{a.currentVersion + 1} for review; attempts already taken stay linked to v{a.currentVersion}.
+          This is live. Saved changes go live straight away; attempts children already took keep their original questions and marks.
         </p>
       )}
-      {a?.status === "in_review" && <p className="mb-6 border-l-4 border-sky bg-sky-soft/60 px-4 py-3 text-sm">In review: editing is locked until an approver decides.</p>}
 
       <div className="grid gap-10 2xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex min-w-0 flex-col gap-10">
@@ -310,12 +308,20 @@ function Builder({ data }: { data: Awaited<ReturnType<typeof getAssessment>> | n
 
           {!readOnly && (
             <div className="sticky bottom-0 -mx-4 flex flex-wrap gap-2 border-t border-line bg-white/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0">
-              <Button variant="outline" onClick={() => save(false)} loading={busy === "save"}>
-                <Save className="size-4" aria-hidden /> Save draft
-              </Button>
-              <Button onClick={() => save(true)} loading={busy === "submit"}>
-                <Send className="size-4" aria-hidden /> Save &amp; submit for review
-              </Button>
+              {live ? (
+                <Button onClick={() => save(false)} loading={busy === "save"}>
+                  <Save className="size-4" aria-hidden /> Save changes
+                </Button>
+              ) : (
+                <>
+                  <Button variant="outline" onClick={() => save(false)} loading={busy === "save"}>
+                    <Save className="size-4" aria-hidden /> Save draft
+                  </Button>
+                  <Button onClick={() => save(true)} loading={busy === "publish"}>
+                    <Rocket className="size-4" aria-hidden /> Save &amp; publish
+                  </Button>
+                </>
+              )}
             </div>
           )}
         </div>

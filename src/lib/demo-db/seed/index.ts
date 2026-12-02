@@ -6,7 +6,6 @@ import type {
   Attempt,
   AuditLogEntry,
   Child,
-  ContentReview,
   DemoDB,
   EmailMessage,
   Entitlement,
@@ -24,18 +23,18 @@ import type {
   StaffUser,
   Subscription,
   Ticket,
-  VersionEntry,
 } from "@/types";
 import { hashSecret } from "../hash";
 import { mulberry32 } from "@/lib/utils";
 import { markAttempt } from "@/lib/services/marking";
-import { buildContent, SEED_EPOCH } from "./content";
+import { buildContent } from "./content";
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5; // v5: Phase 1 cleanup (single admin, no review/versions)
 export const DEMO_PASSWORD = "Demo@1234";
 export const STAFF_MFA_CODE = "123456";
 
 const DAY = 86_400_000;
+const ADMIN = "staff-admin";
 
 export function buildSeed(nowMs = Date.now()): DemoDB {
   const iso = (offsetDays: number, hour = 0) => new Date(nowMs + offsetDays * DAY + hour * 3_600_000).toISOString();
@@ -45,13 +44,9 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
   const questions: Question[] = content.questions;
   const rand = mulberry32(42);
 
-  /* ---------------- Staff ---------------- */
+  /* ---------------- Staff (Phase 1: a single Admin role) ---------------- */
   const staff: StaffUser[] = [
-    { id: "staff-teacher", name: "Tom Hughes", email: "teacher@demo.rsc-academy.test", passwordHash: pw, roles: ["teacher"], mfaEnabled: true, status: "active", lastLoginAt: iso(-1) },
-    { id: "staff-shola", name: "Shola A.", email: "shola@demo.rsc-academy.test", passwordHash: pw, roles: ["approver", "teacher"], mfaEnabled: true, status: "active", lastLoginAt: iso(0, -2) },
-    { id: "staff-ops", name: "Priya Patel", email: "ops@demo.rsc-academy.test", passwordHash: pw, roles: ["ops_admin"], mfaEnabled: true, status: "active", lastLoginAt: iso(-2) },
-    { id: "staff-super", name: "Daniel Okoro", email: "super@demo.rsc-academy.test", passwordHash: pw, roles: ["super_admin"], mfaEnabled: true, status: "active", lastLoginAt: iso(-3) },
-    { id: "staff-invited", name: "Grace Lin", email: "grace@demo.rsc-academy.test", passwordHash: pw, roles: ["teacher"], mfaEnabled: false, status: "invited" },
+    { id: "staff-admin", name: "Daniel Okoro", email: "admin@demo.rsc-academy.test", passwordHash: pw, mfaEnabled: true, status: "active", lastLoginAt: iso(-1) },
   ];
 
   /* ---------------- Products (demo prices) ---------------- */
@@ -249,42 +244,15 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
   progressFor("ch-zara", "c-y3", 6, 18);
   progressFor("ch-leo", "c-y4", 4, 25);
 
-  /* ---------------- Content workflow ---------------- */
-  // Teacher draft, rejected item, items in review; v2 edit of a published question.
-  const mkQ = (id: string, topicId: string, authorId: string, status: Question["status"], prompt: string, answer: number, explanation: string): Question => ({
-    id, yearGroup: topicId.includes("11plus") ? "11plus" : (Number(topicId.split("-")[1].slice(1)) as 3 | 4 | 5), topicId, type: "numeric", difficulty: 2, marks: 1, status, authorId, currentVersion: 1,
-    createdAt: iso(-4), versions: [{ version: 1, prompt, options: [], correct: [], numericAnswer: answer, tolerance: 0, explanation, editedBy: authorId, editedAt: iso(-4) }],
+  /* ---------------- Content: a couple of admin drafts not yet published ---------------- */
+  const mkQ = (id: string, topicId: string, prompt: string, answer: number, explanation: string): Question => ({
+    id, yearGroup: topicId.includes("11plus") ? "11plus" : (Number(topicId.split("-")[1].slice(1)) as 3 | 4 | 5), topicId, type: "numeric", difficulty: 2, marks: 1, status: "draft", authorId: ADMIN, currentVersion: 1,
+    createdAt: iso(-4), versions: [{ version: 1, prompt, options: [], correct: [], numericAnswer: answer, tolerance: 0, explanation, editedBy: ADMIN, editedAt: iso(-4) }],
   });
-  const qDraft = mkQ("Q-9001", "t-y4-measurement", "staff-teacher", "draft", "How many grams are in 2.25 kg?", 2250, "1 kg = 1,000 g, so 2.25 kg = 2,250 g.");
-  const qRejected = mkQ("Q-9002", "t-y5-percentages", "staff-teacher", "rejected", "What is 30% of 90?", 27, "10% of 90 is 9, so 30% is 27.");
-  const qReview = mkQ("Q-9003", "t-y3-measurement", "staff-teacher", "in_review", "How many pence are in £3.45?", 345, "£1 = 100p, so £3.45 = 345p.");
-  const qShola = mkQ("Q-9004", "t-11plus-ratio", "staff-shola", "in_review", "Share 36 sweets in the ratio 1 : 2. How many in the larger share?", 24, "3 parts = 36, 1 part = 12, larger share = 24.");
-  questions.push(qDraft, qRejected, qReview, qShola);
-
-  // A published question with a pending v2 fix (checklist #6): Q-0035 fraction simplification
-  const fixQ = questions.find((q) => q.id === "Q-0036");
-  if (fixQ) {
-    const v1 = fixQ.versions[0];
-    fixQ.versions.push({ ...v1, version: 2, explanation: v1.explanation + " (Clarified wording.)", prompt: "Write 18/24 in its simplest form.", editedBy: "staff-teacher", editedAt: iso(-1), changeNote: "Clearer wording for the prompt" });
-    fixQ.currentVersion = 2;
-    fixQ.status = "in_review";
-  }
-
-  const reviews: ContentReview[] = [
-    { id: "rev_1", kind: "question", itemId: "Q-9002", version: 1, authorId: "staff-teacher", reviewerId: "staff-shola", status: "rejected", submittedAt: iso(-3), decidedAt: iso(-2), comments: [{ by: "staff-shola", at: iso(-2), text: "Good question, but please add a hint about finding 10% first in the explanation, and set difficulty to 1." }] },
-    { id: "rev_2", kind: "question", itemId: "Q-9003", version: 1, authorId: "staff-teacher", status: "in_review", submittedAt: iso(-1), comments: [] },
-    { id: "rev_3", kind: "question", itemId: "Q-9004", version: 1, authorId: "staff-shola", status: "in_review", submittedAt: iso(0, -5), comments: [] },
-    { id: "rev_4", kind: "question", itemId: "Q-0036", version: 2, authorId: "staff-teacher", status: "in_review", submittedAt: iso(-1), comments: [] },
-  ];
-  const versionLog: VersionEntry[] = [
-    ...questions.filter((q) => q.status === "published").slice(0, 12).flatMap<VersionEntry>((q, i) => [
-      { id: `ve_c_${q.id}`, kind: "question", itemId: q.id, version: 1, by: q.authorId, at: SEED_EPOCH, action: "created", summary: "Question created" },
-      { id: `ve_p_${q.id}`, kind: "question", itemId: q.id, version: 1, by: "staff-shola", at: new Date(Date.parse(SEED_EPOCH) + (i + 1) * DAY).toISOString(), action: "published", summary: "Approved and published v1" },
-    ]),
-    { id: "ve_9002_r", kind: "question", itemId: "Q-9002", version: 1, by: "staff-shola", at: iso(-2), action: "rejected", summary: "Rejected: add hint about 10% first" },
-    { id: "ve_9003_s", kind: "question", itemId: "Q-9003", version: 1, by: "staff-teacher", at: iso(-1), action: "submitted", summary: "Submitted for review" },
-    { id: "ve_0036_e", kind: "question", itemId: "Q-0036", version: 2, by: "staff-teacher", at: iso(-1), action: "edited", summary: "Clearer wording for the prompt" },
-  ];
+  questions.push(
+    mkQ("Q-9001", "t-y4-measurement", "How many grams are in 2.25 kg?", 2250, "1 kg = 1,000 g, so 2.25 kg = 2,250 g."),
+    mkQ("Q-9002", "t-y5-percentages", "What is 30% of 90?", 27, "10% of 90 is 9, so 30% is 27."),
+  );
 
   /* ---------------- Support, refunds ---------------- */
   const tickets: Ticket[] = [
@@ -300,7 +268,7 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
     { id: "tk_4", number: "T-1004", contactName: "Visitor", contactEmail: "visitor@example.com", subject: "Do you cover Year 6?", category: "general", status: "open", createdAt: iso(-1), messages: [{ id: "m6", from: "parent", authorName: "Visitor", at: iso(-1), text: "Do you have Year 6 SATs material?" }] },
   ];
   const refunds: RefundRequest[] = [
-    { id: "rf_1", parentId: "p-emma", orderId: orders.find((o) => o.status === "refunded")!.id, reason: "Bought mock pack twice (already in bundle)", status: "approved", createdAt: iso(-19), decidedAt: iso(-18), decidedBy: "staff-ops", note: "Duplicate content" },
+    { id: "rf_1", parentId: "p-emma", orderId: orders.find((o) => o.status === "refunded")!.id, reason: "Bought mock pack twice (already in bundle)", status: "approved", createdAt: iso(-19), decidedAt: iso(-18), decidedBy: ADMIN, note: "Duplicate content" },
     { id: "rf_2", parentId: "p-sarah", orderId: orders.find((o) => o.productId === "prod-wb-y5-fractions")!.id, reason: "Printed it at the centre already, didn't need the PDF", status: "pending", createdAt: iso(-1) },
   ];
 
@@ -332,16 +300,14 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
   ];
   const audit = (d: number, actorId: string, action: string, record: string, detail?: string): AuditLogEntry => {
     const s = staff.find((x) => x.id === actorId)!;
-    return { id: `al_${action}_${d}_${record}`.replace(/\s/g, ""), at: iso(d), actorId, actorName: s.name, actorRole: s.roles.join(", "), action, record, detail };
+    return { id: `al_${action}_${d}_${record}`.replace(/\s/g, ""), at: iso(d), actorId, actorName: s.name, actorRole: "Admin", action, record, detail };
   };
   const auditLog: AuditLogEntry[] = [
-    audit(-30, "staff-super", "staff.role_change", "Staff Priya Patel", "Granted ops_admin"),
-    audit(-20, "staff-ops", "product.update", "Product prod-bundle", "Price £49.00 (demo)"),
-    audit(-18, "staff-ops", "refund.approve", "Refund rf_1", "Access removed for 11+ Mock Test Pack"),
-    audit(-10, "staff-ops", "access.grant", "Parent James Wright", "Reason: Goodwill: download link failed at centre event"),
-    audit(-2, "staff-shola", "content.reject", "Question Q-9002", "Add hint about 10% first"),
-    audit(-1, "staff-teacher", "content.submit", "Question Q-9003"),
-    audit(-1, "staff-super", "backup.restore_test", "Backups", "Restore test passed"),
+    audit(-20, ADMIN, "product.update", "Product prod-bundle", "Price £49.00 (demo)"),
+    audit(-18, ADMIN, "refund.approve", "Refund rf_1", "Access removed for 11+ Mock Test Pack"),
+    audit(-10, ADMIN, "access.grant", "Parent James Wright", "Reason: Goodwill: download link failed at centre event"),
+    audit(-2, ADMIN, "content.create", "Question Q-9002"),
+    audit(-1, ADMIN, "backup.restore_test", "Backups", "Restore test passed"),
   ];
 
   return {
@@ -351,7 +317,7 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
     parents, children, loginActivity, staff, products, orders, payments, receipts, subscriptions, entitlements,
     webhookEvents: [],
     courses, strands: content.strands, topics, lessons, workbooks, lessonProgress, questions, assessments, attempts,
-    revisionRules: content.revisionRules, recommendations, reviews, versionLog, auditLog, tickets, refunds, emails, notifications,
+    revisionRules: content.revisionRules, recommendations, auditLog, tickets, refunds, emails, notifications,
     dataRequests: [],
     tokens: [{ token: "tok_unverified", kind: "verify", email: "unverified@demo.rsc-academy.test", expiresAt: iso(1) }],
     feedback: [],

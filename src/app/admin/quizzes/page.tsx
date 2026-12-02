@@ -3,11 +3,10 @@ import * as React from "react";
 import Link from "next/link";
 import { Plus, Search, Timer } from "lucide-react";
 import { Button, EmptyState, ErrorState, Input, NativeSelect, PageHeader, PageSkeleton } from "@/components/ui";
-import { StatusBadge, yearLabel } from "@/components/studio/common";
+import { StatusBadge, yearLabel } from "@/components/content/common";
 import { useService, useSession } from "@/lib/hooks";
 import { useDemoStore } from "@/lib/demo-db/store";
 import { listAssessments } from "@/lib/services/content-workflow";
-import { can } from "@/lib/permissions";
 
 const KIND_LABEL = { quiz: "Topic quiz", diagnostic: "Diagnostic", mock: "Timed mock" } as const;
 
@@ -16,7 +15,7 @@ export default function BuilderListPage() {
   const session = useSession();
   const staff = useDemoStore((s) => s.db.staff);
   const me = session.kind === "staff" ? staff.find((u) => u.id === session.staffId) : undefined;
-  const isAuthor = !!me && can(me.roles, "studio.author");
+  const isAuthor = !!me;
   const [q, setQ] = React.useState("");
   const [kind, setKind] = React.useState("");
 
@@ -34,7 +33,7 @@ export default function BuilderListPage() {
         description="Pick questions from the bank, set the rules, and preview exactly what a child will see."
         actions={
           isAuthor && (
-            <Link href="/studio/builder/new">
+            <Link href="/admin/quizzes/new">
               <Button>
                 <Plus className="size-4" aria-hidden /> New quiz or mock
               </Button>
@@ -61,7 +60,7 @@ export default function BuilderListPage() {
         <ul className="divide-y divide-line border-y border-line">
           {rows.map(({ assessment: a, questionCount, settings, attempts }) => (
             <li key={a.id}>
-              <Link href={`/studio/builder/${a.id}`} className="group grid gap-1 py-3 hover:bg-lavender/50 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-2">
+              <Link href={`/admin/quizzes/${a.id}`} className="group grid gap-1 py-3 hover:bg-lavender/50 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-2">
                 <div className="min-w-0">
                   <div className="truncate font-medium text-ink group-hover:text-primary">{a.title}</div>
                   <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-slate">

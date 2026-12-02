@@ -6,8 +6,7 @@
 export type ID = string;
 export type ISO = string;
 
-/* ---------- Accounts & roles ---------- */
-export type StaffRole = "teacher" | "approver" | "ops_admin" | "super_admin";
+/* ---------- Accounts ---------- */
 
 export interface ConsentRecord {
   termsVersion: string;
@@ -60,7 +59,6 @@ export interface StaffUser {
   name: string;
   email: string;
   passwordHash: string;
-  roles: StaffRole[];
   mfaEnabled: boolean;
   status: "active" | "invited" | "disabled";
   lastLoginAt?: ISO;
@@ -70,7 +68,7 @@ export type Session =
   | { kind: "none" }
   | { kind: "parent"; parentId: ID; parentUnlockedAt?: ISO }
   | { kind: "child"; childId: ID; parentId: ID }
-  | { kind: "staff"; staffId: ID; mfaPassed: boolean; workspace: "studio" | "admin" };
+  | { kind: "staff"; staffId: ID; mfaPassed: boolean };
 
 /* ---------- Catalogue & commerce ---------- */
 export type ProductType = "workbook" | "mock_pack" | "course" | "bundle" | "plan";
@@ -204,7 +202,7 @@ export interface Course {
   colour: "sky" | "coral" | "mint" | "sun" | "primary";
   strandIds: ID[];
   status: ContentStatus;
-  authorId?: ID; // studio: who created the course
+  authorId?: ID; // admin who created the course
 }
 
 export interface Strand {
@@ -241,20 +239,6 @@ export interface Lesson {
   status: ContentStatus;
   version: number;
   authorId: ID;
-  /** Studio: pending edits to a published lesson (v+1), live only after approval. */
-  pendingDraft?: {
-    title: string;
-    summary: string;
-    durationMin: number;
-    transcript: string;
-    videoUrl: string;
-    captionsUrl: string;
-    workbookId?: ID;
-    editedBy: ID;
-    editedAt: ISO;
-    inReview?: boolean;
-    rejected?: boolean;
-  };
 }
 
 export interface Workbook {
@@ -277,7 +261,8 @@ export interface LessonProgress {
 
 /* ---------- Assessment ---------- */
 export type QuestionType = "single" | "multiple" | "numeric";
-export type ContentStatus = "draft" | "in_review" | "published" | "rejected";
+/** Phase 1: no review step. Admin saves a draft or publishes straight away. */
+export type ContentStatus = "draft" | "published";
 
 export interface QuestionVersion {
   version: number;
@@ -398,30 +383,6 @@ export interface Recommendation {
 
 /* ---------- Content workflow ---------- */
 export type ContentKind = "question" | "lesson" | "assessment" | "course";
-
-export interface ContentReview {
-  id: ID;
-  kind: ContentKind;
-  itemId: ID;
-  version: number;
-  authorId: ID;
-  reviewerId?: ID;
-  status: "in_review" | "approved" | "rejected" | "published";
-  submittedAt: ISO;
-  decidedAt?: ISO;
-  comments: { by: ID; at: ISO; text: string }[];
-}
-
-export interface VersionEntry {
-  id: ID;
-  kind: ContentKind;
-  itemId: ID;
-  version: number;
-  by: ID;
-  at: ISO;
-  action: "created" | "edited" | "submitted" | "approved" | "rejected" | "published";
-  summary: string;
-}
 
 /* ---------- Ops ---------- */
 export interface AuditLogEntry {
@@ -567,8 +528,6 @@ export interface DemoDB {
   attempts: Attempt[];
   revisionRules: RevisionRule[];
   recommendations: Recommendation[];
-  reviews: ContentReview[];
-  versionLog: VersionEntry[];
   auditLog: AuditLogEntry[];
   tickets: Ticket[];
   refunds: RefundRequest[];

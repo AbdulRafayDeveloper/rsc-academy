@@ -5,7 +5,7 @@
  */
 import { sleep } from "@/lib/utils";
 import { getDB } from "@/lib/demo-db/store";
-import type { DemoDB, Session, StaffRole } from "@/types";
+import type { DemoDB, Session } from "@/types";
 
 export class ServiceError extends Error {
   constructor(
@@ -37,14 +37,12 @@ export function requireChild(db: DemoDB = getDB()) {
   return child;
 }
 
-export function requireStaff(roles?: StaffRole[], db: DemoDB = getDB()) {
+/** Phase 1: a single Admin role. Any active staff account signed in with MFA is an admin. */
+export function requireStaff(db: DemoDB = getDB()) {
   const s = db.session;
   if (s.kind !== "staff" || !s.mfaPassed) throw new ServiceError("Staff sign-in with MFA required.", "unauthorised");
   const user = db.staff.find((u) => u.id === s.staffId);
   if (!user) throw new ServiceError("Staff account not found.", "unauthorised");
-  if (roles && !user.roles.includes("super_admin") && !roles.some((r) => user.roles.includes(r))) {
-    throw new ServiceError("You do not have access to this.", "forbidden");
-  }
   return user;
 }
 
@@ -55,9 +53,6 @@ export function requireChildAccess(childId: string, db: DemoDB = getDB()) {
   if (!child) throw new ServiceError("Not found.", "not_found");
   if (s.kind === "child" && s.childId === childId) return child;
   if (s.kind === "parent" && child.parentId === s.parentId) return child;
-  if (s.kind === "staff" && s.mfaPassed) {
-    const u = db.staff.find((x) => x.id === s.staffId);
-    if (u && (u.roles.includes("ops_admin") || u.roles.includes("super_admin"))) return child;
-  }
+  if (s.kind === "staff" && s.mfaPassed && db.staff.some((x) => x.id === s.staffId)) return child; // admin
   throw new ServiceError("You do not have access to this child's data.", "forbidden");
 }

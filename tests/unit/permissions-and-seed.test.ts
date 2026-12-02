@@ -1,45 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { can, hasAdmin, hasStudio } from "@/lib/permissions";
 import { buildSeed, DEMO_PASSWORD } from "@/lib/demo-db/seed";
 import { hashSecret, sha256, verifySecret } from "@/lib/demo-db/hash";
 import { childAccess } from "@/lib/services/entitlements";
-import { adminNav, requiredPermFor, studioNav } from "@/config/navigation";
+import { adminNav } from "@/config/navigation";
 
-describe("permission matrix (M2.3, M12.2)", () => {
-  it("teacher can author but not review/publish or reach admin", () => {
-    expect(can(["teacher"], "studio.author")).toBe(true);
-    expect(can(["teacher"], "studio.review")).toBe(false);
-    expect(can(["teacher"], "studio.publish")).toBe(false);
-    expect(hasAdmin(["teacher"])).toBe(false);
+describe("Phase 1 admin (single role, no teacher portal)", () => {
+  const db = buildSeed(Date.parse("2026-11-05T12:00:00Z"));
+  it("has exactly one staff account and it is the admin", () => {
+    expect(db.staff).toHaveLength(1);
+    expect(db.staff[0]).toMatchObject({ email: "admin@demo.rsc-academy.test", status: "active", mfaEnabled: true });
   });
-  it("approver reviews and publishes, no payments", () => {
-    expect(can(["approver"], "studio.review")).toBe(true);
-    expect(can(["approver"], "studio.publish")).toBe(true);
-    expect(can(["approver"], "admin.refunds")).toBe(false);
-    expect(can(["approver"], "admin.orders")).toBe(false);
-  });
-  it("ops admin: no CSV export, no security, no role changes, no studio", () => {
-    expect(can(["ops_admin"], "admin.products")).toBe(true);
-    expect(can(["ops_admin"], "admin.refunds")).toBe(true);
-    expect(can(["ops_admin"], "admin.reports.export")).toBe(false);
-    expect(can(["ops_admin"], "admin.security")).toBe(false);
-    expect(can(["ops_admin"], "admin.staff.roles")).toBe(false);
-    expect(hasStudio(["ops_admin"])).toBe(false);
-  });
-  it("super admin can do everything", () => {
-    for (const p of ["admin.reports.export", "admin.security", "admin.staff.roles", "studio.review", "admin.audit"] as const) {
-      expect(can(["super_admin"], p)).toBe(true);
+  it("admin menu holds content and operations; removed pages are gone", () => {
+    const hrefs = adminNav.map((i) => i.href);
+    for (const h of ["/admin/courses", "/admin/questions", "/admin/quizzes", "/admin/import", "/admin/parents", "/admin/learners", "/admin/subscriptions", "/admin/audit-log"]) {
+      expect(hrefs).toContain(h);
     }
+    for (const h of ["/admin/staff", "/admin/email-templates"]) expect(hrefs).not.toContain(h);
+    expect(hrefs.some((h) => h.startsWith("/studio"))).toBe(false);
   });
-  it("multi-role staff merge permissions (Shola = approver + teacher)", () => {
-    expect(can(["approver", "teacher"], "studio.author")).toBe(true);
-    expect(can(["approver", "teacher"], "studio.review")).toBe(true);
-  });
-  it("direct URLs map to the right permission", () => {
-    expect(requiredPermFor("/studio/review/rev_2", studioNav)).toBe("studio.review");
-    expect(requiredPermFor("/admin/settings", adminNav)).toBe("admin.settings");
-    expect(requiredPermFor("/admin/products/prod-monthly", adminNav)).toBe("admin.products");
-    expect(requiredPermFor("/admin", adminNav)).toBe("admin.view");
+  it("content is either draft or published (no review states)", () => {
+    const states = new Set([...db.questions, ...db.lessons, ...db.assessments, ...db.courses].map((x) => x.status));
+    for (const s of states) expect(["draft", "published"]).toContain(s);
   });
 });
 
@@ -105,7 +86,6 @@ describe("seed integrity", () => {
     expect(db.subscriptions.find((s) => s.parentId === "p-late")!.status).toBe("past_due_grace");
     const newParent = db.parents.find((p) => p.email === "new@demo.rsc-academy.test")!;
     expect(db.orders.filter((o) => o.parentId === newParent.id)).toHaveLength(0);
-    expect(db.staff.find((s) => s.email === "shola@demo.rsc-academy.test")!.roles.sort()).toEqual(["approver", "teacher"]);
   });
 
   it("Sarah's two children both have plan access, a stranger has none", () => {
@@ -125,13 +105,6 @@ describe("seed integrity", () => {
       expect(Number.isInteger(p.pricePence)).toBe(true);
       expect(p.demoPrice).toBe(true);
     }
-  });
-
-  it("question Q-0036 has a pending v2 while v1 stays published (checklist #6)", () => {
-    const q = db.questions.find((x) => x.id === "Q-0036")!;
-    expect(q.currentVersion).toBe(2);
-    expect(q.publishedVersion).toBe(1);
-    expect(q.status).toBe("in_review");
   });
 
   it("is deterministic for the same clock", () => {

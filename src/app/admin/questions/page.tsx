@@ -12,14 +12,13 @@ import {
   getSortedRowModel,
   useLegacyTable,
 } from "@tanstack/react-table/legacy";
-import { ArrowDownUp, ChevronLeft, ChevronRight, FilePlus2, Search, Send, X } from "lucide-react";
+import { ArrowDownUp, ChevronLeft, ChevronRight, FilePlus2, Rocket, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button, EmptyState, ErrorState, Input, NativeSelect, PageHeader, PageSkeleton } from "@/components/ui";
-import { DIFFICULTY_LABEL, StatusBadge, TYPE_LABEL, yearLabel } from "@/components/studio/common";
+import { DIFFICULTY_LABEL, StatusBadge, TYPE_LABEL, yearLabel } from "@/components/content/common";
 import { useService, useSession } from "@/lib/hooks";
 import { useDemoStore } from "@/lib/demo-db/store";
-import { listQuestions, submitManyForReview, type QuestionRow } from "@/lib/services/content-workflow";
-import { can } from "@/lib/permissions";
+import { listQuestions, publishMany, type QuestionRow } from "@/lib/services/content-workflow";
 import { cn } from "@/lib/utils";
 
 const col = legacyCreateColumnHelper<QuestionRow>();
@@ -34,7 +33,7 @@ function QuestionBank() {
   const staff = useDemoStore((s) => s.db.staff);
   const topics = useDemoStore((s) => s.db.topics);
   const me = session.kind === "staff" ? staff.find((u) => u.id === session.staffId) : undefined;
-  const isAuthor = !!me && can(me.roles, "studio.author");
+  const isAuthor = !!me;
 
   const f = {
     q: params.get("q") ?? "",
@@ -116,7 +115,7 @@ function QuestionBank() {
       col.accessor("prompt", {
         header: "Question",
         cell: (c) => (
-          <Link href={`/studio/questions/${c.row.original.id}`} className="line-clamp-2 font-medium text-ink hover:text-primary hover:underline">
+          <Link href={`/admin/questions/${c.row.original.id}`} className="line-clamp-2 font-medium text-ink hover:text-primary hover:underline">
             {c.getValue()}
           </Link>
         ),
@@ -126,17 +125,6 @@ function QuestionBank() {
       col.accessor("type", { header: "Type", cell: (c) => TYPE_LABEL[c.getValue()] }),
       col.accessor("difficulty", { header: "Difficulty", cell: (c) => DIFFICULTY_LABEL[c.getValue()] }),
       col.accessor("marks", { header: "Marks", cell: (c) => <span className="tabular">{c.getValue()}</span> }),
-      col.accessor("currentVersion", {
-        header: "Version",
-        cell: (c) => (
-          <span className="tabular text-xs">
-            v{c.getValue()}
-            {c.row.original.publishedVersion && c.row.original.publishedVersion !== c.getValue() ? (
-              <span className="text-slate"> (live v{c.row.original.publishedVersion})</span>
-            ) : null}
-          </span>
-        ),
-      }),
       col.accessor("status", { header: "Status", cell: (c) => <StatusBadge status={c.getValue()} /> }),
     ],
     [],
@@ -166,10 +154,14 @@ function QuestionBank() {
   const activeFilters = ["q", "year", "topic", "type", "difficulty", "status"].filter((k) => params.get(k));
   const topicChoices = topics.filter((t) => !f.year || t.courseId === (f.year === "11plus" ? "c-11plus" : `c-y${f.year}`));
 
-  const bulkSubmit = async () => {
-    const res = await submitManyForReview(selectedIds.map((id) => ({ kind: "question" as const, itemId: id })));
-    if (res.submitted) toast.success(`${res.submitted} question${res.submitted === 1 ? "" : "s"} sent for review`);
-    if (res.skipped.length) toast.warning(`${res.skipped.length} skipped`, { description: res.skipped.slice(0, 3).join("\n") });
+  const bulkPublish = async () => {
+    const drafts = selectedIds.filter((id) => data?.find((r) => r.id === id)?.status === "draft");
+    if (drafts.length === 0) {
+      toast.info("The selected questions are already published");
+      return;
+    }
+    const res = await publishMany(drafts.map((id) => ({ kind: "question" as const, itemId: id })));
+    toast.success(`${res.published} question${res.published === 1 ? "" : "s"} published`);
     setSelection({});
   };
 
@@ -180,7 +172,7 @@ function QuestionBank() {
         description={`${data?.length ?? 0} questions. Single choice, multiple choice and number answers, all marked automatically.`}
         actions={
           isAuthor && (
-            <Link href="/studio/questions/new">
+            <Link href="/admin/questions/new">
               <Button>
                 <FilePlus2 className="size-4" aria-hidden /> New question
               </Button>
@@ -226,9 +218,7 @@ function QuestionBank() {
         <NativeSelect aria-label="Status" value={f.status} onChange={(e) => setParam({ status: e.target.value })} className="h-10 text-sm">
           <option value="">Any status</option>
           <option value="draft">Draft</option>
-          <option value="in_review">In review</option>
           <option value="published">Published</option>
-          <option value="rejected">Changes needed</option>
         </NativeSelect>
       </div>
 
@@ -245,8 +235,8 @@ function QuestionBank() {
           <div className="ml-auto flex items-center gap-2 rounded-[var(--radius-staff)] bg-primary-soft px-3 py-1.5">
             <span className="font-semibold text-primary">{selectedIds.length} selected</span>
             {isAuthor && (
-              <Button size="sm" onClick={bulkSubmit}>
-                <Send className="size-3.5" aria-hidden /> Submit for review
+              <Button size="sm" onClick={bulkPublish}>
+                <Rocket className="size-3.5" aria-hidden /> Publish
               </Button>
             )}
             <Button size="sm" variant="ghost" onClick={() => setSelection({})}>
@@ -316,7 +306,7 @@ function QuestionBank() {
                     checked={r.getIsSelected()}
                     onChange={r.getToggleSelectedHandler()}
                   />
-                  <Link href={`/studio/questions/${q.id}`} className="min-w-0 flex-1">
+                  <Link href={`/admin/questions/${q.id}`} className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-xs font-semibold">{q.id}</span>
                       <StatusBadge status={q.status} />

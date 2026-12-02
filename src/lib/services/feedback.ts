@@ -12,7 +12,7 @@ function roleLabel() {
   const s = db.session;
   if (s.kind === "parent") return "parent";
   if (s.kind === "child") return "child";
-  if (s.kind === "staff") return db.staff.find((u) => u.id === s.staffId)?.roles.join("+") ?? "staff";
+  if (s.kind === "staff") return "admin";
   return "visitor";
 }
 

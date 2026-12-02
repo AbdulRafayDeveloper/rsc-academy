@@ -1,7 +1,7 @@
 "use client";
 /**
  * Renders every transactional email (M11) as a branded HTML email.
- * Used by /demo/outbox and Admin › Email Templates. Demo only: nothing is really sent.
+ * Used by /demo/outbox. Demo only: nothing is really sent.
  */
 import * as React from "react";
 import Link from "next/link";
@@ -24,21 +24,6 @@ export const TEMPLATE_META: Record<EmailTemplateId, { label: string; trigger: st
   weekly_summary: { label: "Weekly progress summary", trigger: "Sunday 6pm, opted-in parents only", group: "Progress" },
   ticket_reply: { label: "Support reply", trigger: "Admin replies to a ticket", group: "Support" },
 };
-
-/** Sample data for template previews (Admin › Email Templates). */
-export function sampleEmail(template: EmailTemplateId): EmailMessage {
-  const base = { name: "Sarah", product: "Monthly Plan (2 children)", amount: "£29.98", date: "7 Nov 2026", graceDays: "7", expires: "30 minutes", ticket: "T-1001", subject: "Can Zara use the Year 4 course too?", reply: "Yes! Your Monthly Plan covers every course.", children: "Ayaan, Zara" };
-  return {
-    id: `sample_${template}`,
-    template,
-    to: "sarah@demo.rsc-academy.test",
-    subject: template === "weekly_summary" ? "Ayaan and Zara's week in maths" : TEMPLATE_META[template].label,
-    trigger: TEMPLATE_META[template].trigger,
-    sentAt: new Date().toISOString(),
-    data: base,
-    actionUrl: template === "verify_email" ? "/verify-email?token=sample" : template === "password_reset" ? "/reset-password?token=sample" : undefined,
-  };
-}
 
 function Btn({ href, children }: { href?: string; children: React.ReactNode }) {
   const cls = "inline-block rounded-xl bg-[#3D3BBE] px-6 py-3 text-[15px] font-bold text-white no-underline";

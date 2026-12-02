@@ -229,7 +229,7 @@ export async function simulateWebhook(
   opts: { parentEmail?: string; orderId?: string; subscriptionId?: string; duplicateOf?: string } = {},
 ): Promise<{ eventId: string; result: string }> {
   await latency();
-  requireStaff(["ops_admin"]);
+  requireStaff();
   const db = getDB();
   let payload: Record<string, unknown> = {};
   let eventId = opts.duplicateOf ?? newEventId();
@@ -277,7 +277,7 @@ export async function simulateWebhook(
 /** Admin refund (M12.1, flow F): removes access immediately via the refund webhook. */
 export async function refundOrder(orderId: string, reason: string) {
   await latency();
-  requireStaff(["ops_admin"]);
+  requireStaff();
   if (!reason.trim()) throw new ServiceError("A reason is required.", "invalid");
   const order = getDB().orders.find((o) => o.id === orderId);
   if (!order) throw new ServiceError("Order not found.", "not_found");

@@ -2,14 +2,13 @@
 import * as React from "react";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
-import { Send } from "lucide-react";
+import { Rocket } from "lucide-react";
 import { Button, EmptyState, ErrorState, Figure, FigureRow, PageHeader, PageSkeleton } from "@/components/ui";
-import { CourseTree } from "@/components/studio/course-tree";
-import { Breadcrumbs, StatusBadge, yearLabel } from "@/components/studio/common";
+import { CourseTree } from "@/components/content/course-tree";
+import { Breadcrumbs, StatusBadge, yearLabel } from "@/components/content/common";
 import { useService, useSession } from "@/lib/hooks";
 import { useDemoStore } from "@/lib/demo-db/store";
-import { getCourseTree, submitForReview } from "@/lib/services/content-workflow";
-import { can } from "@/lib/permissions";
+import { getCourseTree, publishContent } from "@/lib/services/content-workflow";
 
 export default function CourseDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -17,7 +16,7 @@ export default function CourseDetailPage() {
   const session = useSession();
   const staff = useDemoStore((s) => s.db.staff);
   const me = session.kind === "staff" ? staff.find((u) => u.id === session.staffId) : undefined;
-  const canEdit = !!me && can(me.roles, "studio.author");
+  const canEdit = !!me;
   const [busy, setBusy] = React.useState(false);
 
   if (loading) return <PageSkeleton rows={8} />;
@@ -30,7 +29,7 @@ export default function CourseDetailPage() {
 
   return (
     <>
-      <Breadcrumbs items={[{ href: "/studio", label: "Studio" }, { href: "/studio/courses", label: "Courses & Lessons" }, { label: tree.course.title }]} />
+      <Breadcrumbs items={[{ href: "/admin", label: "Admin" }, { href: "/admin/courses", label: "Courses & Lessons" }, { label: tree.course.title }]} />
       <PageHeader
         title={tree.course.title}
         description={
@@ -40,14 +39,14 @@ export default function CourseDetailPage() {
         }
         actions={
           canEdit &&
-          (tree.course.status === "draft" || tree.course.status === "rejected") && (
+          tree.course.status === "draft" && (
             <Button
               loading={busy}
               onClick={async () => {
                 setBusy(true);
                 try {
-                  await submitForReview("course", tree.course.id);
-                  toast.success("Course sent for review");
+                  await publishContent("course", tree.course.id);
+                  toast.success("Course published");
                 } catch (e) {
                   toast.error((e as Error).message);
                 } finally {
@@ -55,7 +54,7 @@ export default function CourseDetailPage() {
                 }
               }}
             >
-              <Send className="size-4" aria-hidden /> Submit course for review
+              <Rocket className="size-4" aria-hidden /> Publish course
             </Button>
           )
         }

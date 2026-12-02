@@ -18,8 +18,7 @@ import type {
 import { seedQuestions } from "./questions";
 
 export const SEED_EPOCH = "2026-09-01T09:00:00.000Z";
-const TEACHER = "staff-teacher";
-const SHOLA = "staff-shola";
+const ADMIN = "staff-admin"; // Phase 1: all content belongs to the single admin
 
 type CourseKey = "y3" | "y4" | "y5" | "11plus";
 
@@ -156,7 +155,7 @@ export function buildContent() {
             isRevision: lt.toLowerCase().startsWith("revision") || undefined,
             status: "published",
             version: 1,
-            authorId: li % 2 === 0 ? TEACHER : SHOLA,
+            authorId: ADMIN,
           });
           topic.lessonIds.push(lessonId);
         });
@@ -170,7 +169,7 @@ export function buildContent() {
   });
 
   /* ---- Questions ---- */
-  const questions: Question[] = seedQuestions.map((q, i) => ({
+  const questions: Question[] = seedQuestions.map((q) => ({
     id: q.id,
     yearGroup: q.yearGroup,
     topicId: q.topicId,
@@ -178,7 +177,7 @@ export function buildContent() {
     difficulty: q.difficulty,
     marks: q.marks,
     status: "published",
-    authorId: i % 3 === 0 ? SHOLA : TEACHER,
+    authorId: ADMIN,
     currentVersion: 1,
     publishedVersion: 1,
     createdAt: SEED_EPOCH,
@@ -192,7 +191,7 @@ export function buildContent() {
         tolerance: q.tolerance,
         unit: q.unit,
         explanation: q.explanation,
-        editedBy: i % 3 === 0 ? SHOLA : TEACHER,
+        editedBy: ADMIN,
         editedAt: SEED_EPOCH,
       },
     ],
@@ -207,10 +206,10 @@ export function buildContent() {
     assessments.push({
       ...a,
       status: "published",
-      authorId: SHOLA,
+      authorId: ADMIN,
       currentVersion: 1,
       publishedVersion: 1,
-      versions: [{ version: 1, questionRefs: refs(qs), settings, editedBy: SHOLA, editedAt: SEED_EPOCH }],
+      versions: [{ version: 1, questionRefs: refs(qs), settings, editedBy: ADMIN, editedAt: SEED_EPOCH }],
     });
   };
 
@@ -264,7 +263,7 @@ export function buildContent() {
         topicId: t.id,
         active: true,
         currentVersion: 1,
-        versions: [{ version: 1, thresholdPct: 60, lessonIds: lesson ? [lesson.id] : [], assessmentIds: [`a-rev-${t.id.slice(2)}`], editedBy: "staff-super", editedAt: SEED_EPOCH }],
+        versions: [{ version: 1, thresholdPct: 60, lessonIds: lesson ? [lesson.id] : [], assessmentIds: [`a-rev-${t.id.slice(2)}`], editedBy: "staff-admin", editedAt: SEED_EPOCH }],
       };
     });
 

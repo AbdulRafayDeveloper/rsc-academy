@@ -3,22 +3,20 @@ import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, FileText, FileVideo, Info, Save, Send, Subtitles, Undo2, UploadCloud } from "lucide-react";
+import { CheckCircle2, FileText, FileVideo, Info, Rocket, Save, Subtitles, UploadCloud } from "lucide-react";
 import { Button, DemoTag, EmptyState, ErrorState, Field, Input, NativeSelect, PageHeader, PageSkeleton, Textarea } from "@/components/ui";
-import { Breadcrumbs, StatusBadge } from "@/components/studio/common";
+import { Breadcrumbs, StatusBadge } from "@/components/content/common";
 import { useService, useSession } from "@/lib/hooks";
 import { useDemoStore } from "@/lib/demo-db/store";
 import {
   getLesson,
   lessonInputSchema,
-  submitForReview,
+  publishContent,
   updateLesson,
   UPLOAD_RULES,
   validateUpload,
-  withdrawFromReview,
   type LessonInput,
 } from "@/lib/services/content-workflow";
-import { can } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 export default function LessonEditorPage() {
@@ -28,42 +26,37 @@ export default function LessonEditorPage() {
   if (error) return error.message.includes("not found") ? <EmptyState title="Lesson not found" /> : <ErrorState error={error} onRetry={reload} />;
   if (!data) return null;
   const l = data.lesson;
-  return <LessonEditor key={`${l.id}-${l.version}-${l.status}-${l.pendingDraft?.editedAt ?? ""}-${l.pendingDraft?.inReview ?? ""}`} data={data} />;
+  return <LessonEditor key={`${l.id}-${l.version}-${l.status}`} data={data} />;
 }
 
 type Errors = Partial<Record<keyof LessonInput, string>>;
 
 function LessonEditor({ data }: { data: Awaited<ReturnType<typeof getLesson>> }) {
-  const { lesson, topic, course, review, workbooks } = data;
+  const { lesson, topic, course, workbooks } = data;
   const session = useSession();
   const staff = useDemoStore((s) => s.db.staff);
   const me = session.kind === "staff" ? staff.find((u) => u.id === session.staffId) : undefined;
-  const isAuthor = !!me && can(me.roles, "studio.author");
-  const src = lesson.pendingDraft ?? lesson;
+  const readOnly = !me;
+  const live = lesson.status === "published";
   const [v, setV] = React.useState<LessonInput>({
-    title: src.title,
-    summary: src.summary,
-    durationMin: src.durationMin,
-    transcript: src.transcript,
-    videoUrl: src.videoUrl,
-    captionsUrl: src.captionsUrl,
-    workbookId: src.workbookId ?? "",
+    title: lesson.title,
+    summary: lesson.summary,
+    durationMin: lesson.durationMin,
+    transcript: lesson.transcript,
+    videoUrl: lesson.videoUrl,
+    captionsUrl: lesson.captionsUrl,
+    workbookId: lesson.workbookId ?? "",
   });
   const [errors, setErrors] = React.useState<Errors>({});
   const [busy, setBusy] = React.useState<string | null>(null);
   const [pdfName, setPdfName] = React.useState<string>();
-
-  const inReview = lesson.status === "in_review" || !!lesson.pendingDraft?.inReview;
-  const rejected = lesson.status === "rejected" || !!lesson.pendingDraft?.rejected;
-  const readOnly = !isAuthor || inReview;
-  const status = lesson.pendingDraft ? (inReview ? "in_review" : rejected ? "rejected" : "draft") : lesson.status;
 
   const set = <K extends keyof LessonInput>(k: K, val: LessonInput[K]) => {
     setV((p) => ({ ...p, [k]: val }));
     setErrors((e) => ({ ...e, [k]: undefined }));
   };
 
-  const save = async (submit: boolean) => {
+  const save = async (publish: boolean) => {
     const r = lessonInputSchema.safeParse(v);
     if (!r.success) {
       const e: Errors = {};
@@ -75,13 +68,13 @@ function LessonEditor({ data }: { data: Awaited<ReturnType<typeof getLesson>> })
       toast.error("Please fix the highlighted fields");
       return;
     }
-    setBusy(submit ? "submit" : "save");
+    setBusy(publish ? "publish" : "save");
     try {
       await updateLesson(lesson.id, v);
-      if (submit) {
-        await submitForReview("lesson", lesson.id);
-        toast.success("Lesson sent for review");
-      } else toast.success(lesson.status === "published" ? `Changes saved as v${lesson.version + 1} draft` : "Draft saved");
+      if (publish) {
+        await publishContent("lesson", lesson.id);
+        toast.success("Lesson published", { description: "Children can see it now." });
+      } else toast.success(live ? "Changes saved and live" : "Draft saved");
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -93,9 +86,9 @@ function LessonEditor({ data }: { data: Awaited<ReturnType<typeof getLesson>> })
     <>
       <Breadcrumbs
         items={[
-          { href: "/studio", label: "Studio" },
-          { href: "/studio/courses", label: "Courses & Lessons" },
-          ...(course ? [{ href: `/studio/courses/${course.id}`, label: course.title }] : []),
+          { href: "/admin", label: "Admin" },
+          { href: "/admin/courses", label: "Courses & Lessons" },
+          ...(course ? [{ href: `/admin/courses/${course.id}`, label: course.title }] : []),
           { label: topic?.title ?? "Lesson" },
         ]}
       />
@@ -103,54 +96,17 @@ function LessonEditor({ data }: { data: Awaited<ReturnType<typeof getLesson>> })
         title={v.title || "Untitled lesson"}
         description={
           <span className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={status} /> Live version v{lesson.version}
-            {lesson.pendingDraft ? ` · draft v${lesson.version + 1} pending` : ""}
+            <StatusBadge status={lesson.status} /> {live ? "Visible to children" : "Not visible to children yet"}
           </span>
         }
       />
 
-      <div className="mb-6 flex flex-col gap-2">
-        {rejected && review?.comments.length ? (
-          <p className="flex gap-2 border-l-4 border-amber bg-amber-soft/60 px-4 py-3 text-sm">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-text" aria-hidden />
-            <span>
-              <strong>Changes requested:</strong> “{review.comments[review.comments.length - 1].text}”
-            </span>
-          </p>
-        ) : null}
-        {inReview && (
-          <p className="flex flex-wrap items-center gap-2 border-l-4 border-sky bg-sky-soft/60 px-4 py-3 text-sm">
-            <Info className="size-4 text-[#0b5f86]" aria-hidden /> In review: editing is locked.
-            {review?.status === "in_review" && review.authorId === me?.id && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="ml-auto"
-                loading={busy === "withdraw"}
-                onClick={async () => {
-                  setBusy("withdraw");
-                  try {
-                    await withdrawFromReview(review.id);
-                    toast.success("Withdrawn from review");
-                  } catch (e) {
-                    toast.error((e as Error).message);
-                  } finally {
-                    setBusy(null);
-                  }
-                }}
-              >
-                <Undo2 className="size-3.5" aria-hidden /> Withdraw
-              </Button>
-            )}
-          </p>
-        )}
-        {lesson.status === "published" && !lesson.pendingDraft && isAuthor && (
-          <p className="flex gap-2 border-l-4 border-primary bg-primary-soft/60 px-4 py-3 text-sm">
-            <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-            This lesson is live. Your changes are saved as a draft of v{lesson.version + 1}; children keep seeing v{lesson.version} until approval.
-          </p>
-        )}
-      </div>
+      {live && !readOnly && (
+        <p className="mb-6 flex gap-2 border-l-4 border-primary bg-primary-soft/60 px-4 py-3 text-sm">
+          <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+          This lesson is live. Saved changes show to children straight away. Progress already made on it is kept.
+        </p>
+      )}
 
       <form
         noValidate
@@ -225,14 +181,22 @@ function LessonEditor({ data }: { data: Awaited<ReturnType<typeof getLesson>> })
 
         {!readOnly && (
           <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-2 border-t border-line bg-white/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0 xl:col-span-2">
-            <Button type="submit" variant="outline" loading={busy === "save"}>
-              <Save className="size-4" aria-hidden /> Save draft
-            </Button>
-            <Button type="button" onClick={() => save(true)} loading={busy === "submit"}>
-              <Send className="size-4" aria-hidden /> Save &amp; submit for review
-            </Button>
+            {live ? (
+              <Button type="submit" loading={busy === "save"}>
+                <Save className="size-4" aria-hidden /> Save changes
+              </Button>
+            ) : (
+              <>
+                <Button type="submit" variant="outline" loading={busy === "save"}>
+                  <Save className="size-4" aria-hidden /> Save draft
+                </Button>
+                <Button type="button" onClick={() => save(true)} loading={busy === "publish"}>
+                  <Rocket className="size-4" aria-hidden /> Save &amp; publish
+                </Button>
+              </>
+            )}
             {course && (
-              <Link href={`/studio/courses/${course.id}`} className="ml-auto text-sm font-semibold text-primary hover:underline">
+              <Link href={`/admin/courses/${course.id}`} className="ml-auto text-sm font-semibold text-primary hover:underline">
                 Back to course
               </Link>
             )}

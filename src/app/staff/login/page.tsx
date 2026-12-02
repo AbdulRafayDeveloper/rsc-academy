@@ -8,13 +8,12 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { ArrowRight, KeyRound } from "lucide-react";
 import { Button, DemoTag, Field, Input } from "@/components/ui";
-import { StaffAuthFrame } from "@/components/studio/staff-auth-frame";
+import { StaffAuthFrame } from "@/components/content/staff-auth-frame";
 import { demoSignIn, staffLogin, syncSessionCookie } from "@/lib/services/auth";
 import { useHydrated, useSession } from "@/lib/hooks";
 import { useDemoStore } from "@/lib/demo-db/store";
 import { siteConfig } from "@/config/site";
 import { STAFF_MFA_CODE, DEMO_PASSWORD } from "@/lib/demo-db/seed";
-import { ROLE_LABELS } from "@/lib/permissions";
 
 const schema = z.object({
   email: z.string().trim().email("Enter a valid email address"),
@@ -22,15 +21,10 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-const DEMO_STAFF = [
-  { email: "teacher@demo.rsc-academy.test", name: "Tom", note: "Teacher: drafts and a rejected item" },
-  { email: "shola@demo.rsc-academy.test", name: "Shola", note: "Approver + Teacher: review queue" },
-  { email: "ops@demo.rsc-academy.test", name: "Priya", note: "Operations Admin: no security, no export" },
-  { email: "super@demo.rsc-academy.test", name: "Daniel", note: "Super Admin: everything" },
-];
+const DEMO_STAFF = [{ email: "admin@demo.rsc-academy.test", name: "Daniel", note: "Admin: content, accounts, subscriptions" }];
 
 function safeNext(next: string | null) {
-  return next && next.startsWith("/") && !next.startsWith("//") && (next.startsWith("/studio") || next.startsWith("/admin")) ? next : null;
+  return next && next.startsWith("/") && !next.startsWith("//") && next.startsWith("/admin") ? next : null;
 }
 
 function StaffLoginInner() {
@@ -50,7 +44,7 @@ function StaffLoginInner() {
     if (!hydrated) return;
     if (session.kind === "staff") {
       syncSessionCookie();
-      window.location.replace(session.mfaPassed ? (next ?? `/${session.workspace}`) : `/staff/mfa${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+      window.location.replace(session.mfaPassed ? (next ?? "/admin") : `/staff/mfa${next ? `?next=${encodeURIComponent(next)}` : ""}`);
     }
   }, [hydrated, session, next, router]);
 
@@ -69,14 +63,13 @@ function StaffLoginInner() {
     await demoSignIn({ kind: "staff", email });
     const u = staff.find((s) => s.email === email);
     toast.success(`Signed in as ${u?.name} (MFA simulated for the demo)`);
-    const ws = u?.roles.some((r) => r === "ops_admin" || r === "super_admin") ? "admin" : "studio";
-    window.location.assign(next ?? `/${ws}`);
+    window.location.assign(next ?? "/admin");
   };
 
   return (
     <StaffAuthFrame
       title="Staff sign-in"
-      intro="For teachers, approvers and administrators. Every staff sign-in needs a 6-digit security code."
+      intro="For BrightSteps administrators. Every admin sign-in needs a 6-digit security code."
       aside={
         <>
           <p className="font-display text-3xl font-bold leading-tight">
@@ -84,7 +77,7 @@ function StaffLoginInner() {
             <br />
             without a second check.
           </p>
-          <p className="mt-3 max-w-sm text-white/70">Authors write, approvers publish, and every action lands in the audit log.</p>
+          <p className="mt-3 max-w-sm text-white/70">Manage content, accounts and subscriptions. Every action lands in the audit log.</p>
         </>
       }
     >
@@ -127,8 +120,7 @@ function StaffLoginInner() {
                 <li key={d.email} className="flex items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
                     <div className="font-medium text-ink">
-                      {u?.name ?? d.name}{" "}
-                      <span className="text-xs font-normal text-slate">{u?.roles.map((r) => ROLE_LABELS[r]).join(" + ")}</span>
+                      {u?.name ?? d.name} <span className="text-xs font-normal text-slate">Admin</span>
                     </div>
                     <div className="truncate text-xs text-slate">{d.note}</div>
                   </div>

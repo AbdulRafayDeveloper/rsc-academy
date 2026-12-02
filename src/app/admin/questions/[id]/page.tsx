@@ -1,9 +1,8 @@
 "use client";
 import * as React from "react";
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, Eye, History, Info, Plus, Save, Send, Trash2, Undo2 } from "lucide-react";
+import { Eye, Info, Plus, Rocket, Save, Trash2 } from "lucide-react";
 import {
   Button,
   ConfirmDialog,
@@ -13,26 +12,22 @@ import {
   NativeSelect,
   PageHeader,
   PageSkeleton,
-  SectionTitle,
   Switch,
   Textarea,
 } from "@/components/ui";
-import { Breadcrumbs, ChildQuestionPreview, StatusBadge, yearLabel } from "@/components/studio/common";
+import { Breadcrumbs, ChildQuestionPreview, StatusBadge, yearLabel } from "@/components/content/common";
 import { useService, useSession } from "@/lib/hooks";
 import { useDemoStore } from "@/lib/demo-db/store";
 import {
   createQuestion,
   deleteDraftQuestion,
   getQuestion,
+  publishContent,
   questionInputSchema,
-  submitForReview,
   updateQuestion,
-  withdrawFromReview,
   type QuestionInput,
 } from "@/lib/services/content-workflow";
-import { getQuestionVersions } from "@/lib/services/versions";
-import { can } from "@/lib/permissions";
-import { cn, formatDateTime } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { QuestionType } from "@/types";
 
 type Errors = Partial<Record<keyof QuestionInput, string>>;
@@ -50,7 +45,6 @@ const EMPTY: QuestionInput = {
   tolerance: "0",
   unit: "",
   explanation: "",
-  changeNote: "",
 };
 
 export default function QuestionEditorPage() {
@@ -68,7 +62,7 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof getQuestion>> | null
   const staff = useDemoStore((s) => s.db.staff);
   const topics = useDemoStore((s) => s.db.topics);
   const me = session.kind === "staff" ? staff.find((u) => u.id === session.staffId) : undefined;
-  const isAuthor = !!me && can(me.roles, "studio.author");
+  const isAuthor = !!me;
 
   const q = data?.question;
   const initial: QuestionInput = q
@@ -85,21 +79,18 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof getQuestion>> | null
         tolerance: String(data.latest.tolerance ?? 0),
         unit: data.latest.unit ?? "",
         explanation: data.latest.explanation,
-        changeNote: "",
       }
     : EMPTY;
 
   const [v, setV] = React.useState<QuestionInput>(initial);
   const [errors, setErrors] = React.useState<Errors>({});
-  const [busy, setBusy] = React.useState<"save" | "submit" | "withdraw" | "delete" | null>(null);
+  const [busy, setBusy] = React.useState<"save" | "publish" | "delete" | null>(null);
   const [showAnswer, setShowAnswer] = React.useState(true);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
   const [dirty, setDirty] = React.useState(false);
 
-  const inReview = q?.status === "in_review";
-  const readOnly = !isAuthor || inReview;
-  const editingPublished = !!q && q.publishedVersion !== undefined && q.currentVersion === q.publishedVersion;
-  const pendingOverLive = !!q && q.publishedVersion !== undefined && q.currentVersion !== q.publishedVersion;
+  const readOnly = !isAuthor;
+  const live = q?.status === "published";
 
   const set = <K extends keyof QuestionInput>(k: K, val: QuestionInput[K]) => {
     setV((p) => ({ ...p, [k]: val }));
@@ -128,23 +119,19 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof getQuestion>> | null
     return false;
   };
 
-  const save = async (andSubmit: boolean) => {
+  const save = async (publish: boolean) => {
     if (!validate()) return;
-    setBusy(andSubmit ? "submit" : "save");
+    setBusy(publish ? "publish" : "save");
     try {
       let qid = q?.id;
-      if (!qid) {
-        qid = await createQuestion(v);
-      } else if (dirty || q?.status === "rejected") {
-        const r = await updateQuestion(qid, v);
-        if (r.newVersion) toast.info(`Version v${r.version} created`, { description: `Children keep seeing v${q?.publishedVersion} until v${r.version} is approved.` });
-      }
-      if (andSubmit) {
-        await submitForReview("question", qid);
-        toast.success("Sent for review", { description: "An Academic Approver will check it before it goes live." });
-      } else toast.success("Draft saved");
+      if (!qid) qid = await createQuestion(v);
+      else if (dirty) await updateQuestion(qid, v);
+      if (publish) {
+        await publishContent("question", qid);
+        toast.success("Question published", { description: "It can now be used in quizzes and mocks." });
+      } else toast.success(live ? "Changes saved and live" : "Draft saved");
       setDirty(false);
-      if (!q) router.replace(`/studio/questions/${qid}`);
+      if (!q) router.replace(`/admin/questions/${qid}`);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -174,87 +161,30 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof getQuestion>> | null
     );
   };
 
-  const lastComment = data?.review?.comments[data.review.comments.length - 1];
   const authorName = staff.find((s) => s.id === q?.authorId)?.name;
 
   return (
     <>
-      <Breadcrumbs items={[{ href: "/studio", label: "Studio" }, { href: "/studio/questions", label: "Question Bank" }, { label: q ? q.id : "New question" }]} />
+      <Breadcrumbs items={[{ href: "/admin", label: "Admin" }, { href: "/admin/questions", label: "Question Bank" }, { label: q ? q.id : "New question" }]} />
       <PageHeader
         title={q ? `Question ${q.id}` : "New question"}
         description={
           q ? (
             <span className="flex flex-wrap items-center gap-2">
-              <StatusBadge status={q.status} /> v{q.currentVersion}
-              {q.publishedVersion ? ` · live version v${q.publishedVersion}` : " · not live yet"} · author {authorName}
+              <StatusBadge status={q.status} /> {live ? "In use" : "Not live yet"} · added by {authorName}
             </span>
           ) : (
-            "All fields are required unless marked optional. New questions start as drafts."
-          )
-        }
-        actions={
-          q && (
-            <Link href={`/studio/versions?item=${q.id}`}>
-              <Button variant="outline" size="sm">
-                <History className="size-4" aria-hidden /> History
-              </Button>
-            </Link>
+            "All fields are required unless marked optional. Save as a draft or publish straight away."
           )
         }
       />
 
-      {/* Status notices */}
-      <div className="mb-6 flex flex-col gap-2">
-        {q?.status === "rejected" && lastComment && (
-          <p role="status" className="flex gap-2 border-l-4 border-amber bg-amber-soft/60 px-4 py-3 text-sm text-ink">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-text" aria-hidden />
-            <span>
-              <strong>Changes requested:</strong> “{lastComment.text}” Edit the question and submit it again.
-            </span>
-          </p>
-        )}
-        {inReview && (
-          <p role="status" className="flex flex-wrap items-center gap-2 border-l-4 border-sky bg-sky-soft/60 px-4 py-3 text-sm text-ink">
-            <Info className="size-4 shrink-0 text-[#0b5f86]" aria-hidden />
-            In review: editing is locked until an approver decides.
-            {data?.review && data.review.status === "in_review" && isAuthor && (data.review.authorId === me?.id || me?.roles.includes("super_admin")) && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="ml-auto"
-                loading={busy === "withdraw"}
-                onClick={async () => {
-                  setBusy("withdraw");
-                  try {
-                    await withdrawFromReview(data.review!.id);
-                    toast.success("Withdrawn from review");
-                  } catch (e) {
-                    toast.error((e as Error).message);
-                  } finally {
-                    setBusy(null);
-                  }
-                }}
-              >
-                <Undo2 className="size-3.5" aria-hidden /> Withdraw
-              </Button>
-            )}
-          </p>
-        )}
-        {editingPublished && isAuthor && (
-          <p className="flex gap-2 border-l-4 border-primary bg-primary-soft/60 px-4 py-3 text-sm text-ink">
-            <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-            This question is live. Saving creates <strong>v{q!.currentVersion + 1}</strong>; children keep seeing v{q!.publishedVersion} and old results stay
-            marked against v{q!.publishedVersion} until the new version is approved.
-          </p>
-        )}
-        {pendingOverLive && !inReview && (
-          <p className="flex gap-2 border-l-4 border-primary bg-primary-soft/60 px-4 py-3 text-sm text-ink">
-            <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-            Editing draft v{q!.currentVersion}. Live version v{q!.publishedVersion} is unchanged until approval.
-          </p>
-        )}
-        {!isAuthor && <p className="text-sm text-slate">You can view this question. Only content editors can change it.</p>}
-      </div>
+      {live && !readOnly && (
+        <p className="mb-6 flex gap-2 border-l-4 border-primary bg-primary-soft/60 px-4 py-3 text-sm text-ink">
+          <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+          This question is live. Saved changes go live straight away. Results children already have stay marked against the answer they saw.
+        </p>
+      )}
 
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <form
@@ -379,27 +309,29 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof getQuestion>> | null
               <Textarea value={v.explanation} onChange={(e) => set("explanation", e.target.value)} rows={3} />
             </Field>
 
-            {q && (
-              <Field id="f-changeNote" label={<>What changed? <span className="font-normal text-slate">(optional, shown in version history)</span></>}>
-                <Input value={v.changeNote} onChange={(e) => set("changeNote", e.target.value)} placeholder="e.g. Fixed the answer key: 18/24 = 3/4" />
-              </Field>
-            )}
           </fieldset>
 
           {!readOnly && (
             <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-2 border-t border-line bg-white/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0">
-              <Button type="submit" variant="outline" loading={busy === "save"}>
-                <Save className="size-4" aria-hidden /> Save draft
-              </Button>
-              <Button type="button" onClick={() => save(true)} loading={busy === "submit"}>
-                <Send className="size-4" aria-hidden /> Save &amp; submit for review
-              </Button>
-              {q && !q.publishedVersion && (q.authorId === me?.id || me?.roles.includes("super_admin")) && (
+              {live ? (
+                <Button type="submit" loading={busy === "save"}>
+                  <Save className="size-4" aria-hidden /> Save changes
+                </Button>
+              ) : (
+                <>
+                  <Button type="submit" variant="outline" loading={busy === "save"}>
+                    <Save className="size-4" aria-hidden /> Save draft
+                  </Button>
+                  <Button type="button" onClick={() => save(true)} loading={busy === "publish"}>
+                    <Rocket className="size-4" aria-hidden /> Save &amp; publish
+                  </Button>
+                </>
+              )}
+              {q && !q.publishedVersion && (
                 <Button type="button" variant="ghost" className="ml-auto text-danger" onClick={() => setConfirmDelete(true)}>
                   <Trash2 className="size-4" aria-hidden /> Delete draft
                 </Button>
               )}
-              <span className="w-full text-xs text-slate">You cannot approve or publish your own work. A second person checks every item.</span>
             </div>
           )}
         </form>
@@ -434,7 +366,6 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof getQuestion>> | null
               </p>
             )}
           </div>
-          {q && <VersionsPanel questionId={q.id} />}
         </aside>
       </div>
 
@@ -450,7 +381,7 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof getQuestion>> | null
           try {
             await deleteDraftQuestion(q!.id);
             toast.success("Draft deleted");
-            router.push("/studio/questions");
+            router.push("/admin/questions");
           } catch (e) {
             toast.error((e as Error).message);
           } finally {
@@ -459,39 +390,5 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof getQuestion>> | null
         }}
       />
     </>
-  );
-}
-
-function VersionsPanel({ questionId }: { questionId: string }) {
-  const { data } = useService(() => getQuestionVersions(questionId), [questionId]);
-  const [open, setOpen] = React.useState<number | null>(null);
-  if (!data) return null;
-  return (
-    <section>
-      <SectionTitle>Versions</SectionTitle>
-      <ol className="divide-y divide-line text-sm">
-        {data.versions.map((v) => (
-          <li key={v.version.version} className="py-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-ink">v{v.version.version}</span>
-              {v.isLive && <span className="rounded bg-mint-soft px-1.5 text-xs font-bold text-mint-text">Live</span>}
-              {v.isPending && <span className="rounded bg-sky-soft px-1.5 text-xs font-bold text-[#0b5f86]">Pending</span>}
-              <span className="text-slate">
-                {v.editorName} · {formatDateTime(v.version.editedAt)}
-              </span>
-              <button className="ml-auto text-xs font-semibold text-primary hover:underline" onClick={() => setOpen(open === v.version.version ? null : v.version.version)} aria-expanded={open === v.version.version}>
-                {open === v.version.version ? "Hide" : "View"}
-              </button>
-            </div>
-            <p className="mt-0.5 text-xs text-slate">
-              {v.attemptCount} attempt{v.attemptCount === 1 ? "" : "s"} marked against this answer key{v.version.changeNote ? ` · “${v.version.changeNote}”` : ""}
-            </p>
-            {open === v.version.version && (
-              <ChildQuestionPreview type={data.question.type} version={v.version} showAnswer className="mt-2 p-4 text-sm" />
-            )}
-          </li>
-        ))}
-      </ol>
-    </section>
   );
 }

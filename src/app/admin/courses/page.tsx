@@ -4,12 +4,11 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { FolderPlus } from "lucide-react";
 import { Button, Dialog, DialogContent, ErrorState, Field, Input, NativeSelect, PageHeader, PageSkeleton, Textarea } from "@/components/ui";
-import { CourseTree } from "@/components/studio/course-tree";
-import { StatusBadge, yearLabel } from "@/components/studio/common";
+import { CourseTree } from "@/components/content/course-tree";
+import { StatusBadge, yearLabel } from "@/components/content/common";
 import { useService, useSession } from "@/lib/hooks";
 import { useDemoStore } from "@/lib/demo-db/store";
 import { createCourse, getCourseTree } from "@/lib/services/content-workflow";
-import { can } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 export default function CoursesPage() {
@@ -17,7 +16,7 @@ export default function CoursesPage() {
   const session = useSession();
   const staff = useDemoStore((s) => s.db.staff);
   const me = session.kind === "staff" ? staff.find((u) => u.id === session.staffId) : undefined;
-  const canEdit = !!me && can(me.roles, "studio.author");
+  const canEdit = !!me;
   const [active, setActive] = React.useState<string | null>(null);
   const [newOpen, setNewOpen] = React.useState(false);
 
@@ -72,7 +71,7 @@ export default function CoursesPage() {
               </div>
               <div className="flex items-center gap-3">
                 <StatusBadge status={current.course.status} />
-                <Link href={`/studio/courses/${current.course.id}`} className="text-sm font-semibold text-primary hover:underline">
+                <Link href={`/admin/courses/${current.course.id}`} className="text-sm font-semibold text-primary hover:underline">
                   Open course
                 </Link>
               </div>

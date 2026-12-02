@@ -1,14 +1,14 @@
 "use client";
 /**
- * Demo Stripe Customer Portal actions (M5.4): cancel, resume, change plan, seats, card.
+ * Demo Stripe Customer Portal actions (Phase 1, simple monthly/yearly plans): cancel, resume, update card.
  */
 import { getDB, mutateDB } from "@/lib/demo-db/store";
 import { nowISO } from "@/lib/demo-db/clock";
-import { formatDate, formatGBP, uid } from "@/lib/utils";
+import { formatDate, uid } from "@/lib/utils";
 import { latency, requireParent, ServiceError } from "./_base";
 import { sendEmail } from "./email";
 import { cardBrand } from "./checkout";
-import { newEventId, orderAmount, processWebhookEvent } from "./webhooks";
+import { newEventId, processWebhookEvent } from "./webhooks";
 
 function ownSub(subscriptionId: string) {
   const parent = requireParent();
@@ -48,41 +48,6 @@ export async function resumeSubscription(subscriptionId: string) {
 }
 
 /** Switch Monthly ↔ Annual. Takes effect now in the demo; new period starts today. */
-export async function changePlan(subscriptionId: string, newProductId: string) {
-  await latency();
-  const { parent, sub } = ownSub(subscriptionId);
-  const db = getDB();
-  const product = db.products.find((p) => p.id === newProductId && p.type === "plan" && p.status === "live");
-  if (!product) throw new ServiceError("Plan not found.", "not_found");
-  if (product.id === sub.productId) throw new ServiceError("You are already on this plan.", "invalid");
-  const extra = Math.max(0, sub.seats - product.childSeats);
-  mutateDB((d) => {
-    const s = d.subscriptions.find((x) => x.id === sub.id)!;
-    s.productId = product.id;
-    s.status = "active";
-    s.cancelledAt = undefined;
-    // charge the new plan now via invoice.paid (renews from today)
-    s.currentPeriodEnd = nowISO();
-    processWebhookEvent(d, { id: newEventId(), type: "invoice.paid", payload: { subscriptionId: s.id } });
-    d.entitlements.filter((e) => e.subscriptionId === s.id).forEach((e) => (e.productId = product.id));
-    d.notifications.unshift({ id: uid("n"), parentId: parent.id, kind: "payment", title: `Switched to ${product.title}`, body: `${formatGBP(orderAmount(product, extra))} per ${product.interval}.`, at: nowISO(), read: false, href: "/parent/billing" });
-  });
-}
-
-export async function changeSeats(subscriptionId: string, seats: number) {
-  await latency();
-  const { sub } = ownSub(subscriptionId);
-  const n = Math.max(1, Math.min(6, Math.floor(seats)));
-  const ent = getDB().entitlements.find((e) => e.subscriptionId === sub.id && !e.revokedAt);
-  if (ent && ent.assignedChildIds.length > n)
-    throw new ServiceError(`${ent.assignedChildIds.length} children are using this plan. Unassign a child first.`, "invalid");
-  mutateDB((d) => {
-    const s = d.subscriptions.find((x) => x.id === sub.id)!;
-    s.seats = n;
-    d.entitlements.filter((e) => e.subscriptionId === s.id).forEach((e) => (e.seats = n));
-  });
-}
-
 export async function updateCard(cardNumber: string, expiry: string) {
   await latency(500, 800);
   const parent = requireParent();

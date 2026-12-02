@@ -6,16 +6,13 @@ import type { ContentStatus, Question, QuestionType, QuestionVersion } from "@/t
 import { Badge } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
-export const STATUS_LABEL: Record<ContentStatus | "approved", string> = {
+export const STATUS_LABEL: Record<ContentStatus, string> = {
   draft: "Draft",
-  in_review: "In review",
   published: "Published",
-  rejected: "Changes needed",
-  approved: "Approved",
 };
 
-export function StatusBadge({ status }: { status: ContentStatus | "approved" }) {
-  const tone = { draft: "neutral", in_review: "info", published: "success", rejected: "warning", approved: "primary" } as const;
+export function StatusBadge({ status }: { status: ContentStatus }) {
+  const tone = { draft: "neutral", published: "success" } as const;
   return <Badge tone={tone[status]}>{STATUS_LABEL[status]}</Badge>;
 }
 
@@ -111,73 +108,5 @@ export function ChildQuestionPreview({
         </p>
       )}
     </div>
-  );
-}
-
-/** Side-by-side diff rows (old vs new). */
-export function DiffTable({
-  rows,
-  beforeLabel,
-  afterLabel,
-  hasBefore,
-}: {
-  rows: { label: string; before: string; after: string; changed: boolean }[];
-  beforeLabel: string;
-  afterLabel: string;
-  hasBefore: boolean;
-}) {
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[36rem] border-collapse text-sm">
-        <thead>
-          <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-slate">
-            <th className="w-36 py-2 pr-3 font-semibold">Field</th>
-            <th className="py-2 pr-3 font-semibold">{beforeLabel}</th>
-            <th className="py-2 font-semibold">{afterLabel}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.label} className="border-b border-line align-top">
-              <th scope="row" className="py-3 pr-3 text-left font-semibold text-ink">
-                {r.label}
-                {r.changed && hasBefore && <span className="ml-1.5 rounded bg-sun-soft px-1 text-[10px] font-bold uppercase text-amber-text">changed</span>}
-              </th>
-              <td className={cn("whitespace-pre-wrap py-3 pr-3 text-slate", r.changed && hasBefore && "bg-danger-soft/40 line-through decoration-danger/40")}>
-                {hasBefore ? r.before || "—" : <span className="italic">—</span>}
-              </td>
-              <td className={cn("whitespace-pre-wrap py-3 text-ink", r.changed && hasBefore && "bg-mint-soft/60")}>{r.after || "—"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/** Rows of work items (drafts, review lists) — divider-separated, no cards. */
-export function WorkList({
-  items,
-  empty,
-}: {
-  items: { href: string; title: string; meta?: React.ReactNode; status: ContentStatus | "approved"; right?: React.ReactNode }[];
-  empty: string;
-}) {
-  if (items.length === 0) return <p className="py-4 text-sm text-slate">{empty}</p>;
-  return (
-    <ul className="divide-y divide-line">
-      {items.map((i) => (
-        <li key={i.href + i.title}>
-          <Link href={i.href} className="group flex items-center gap-3 py-3 hover:bg-lavender/60 sm:px-2">
-            <div className="min-w-0 flex-1">
-              <div className="truncate font-medium text-ink group-hover:text-primary">{i.title}</div>
-              {i.meta && <div className="mt-0.5 truncate text-xs text-slate">{i.meta}</div>}
-            </div>
-            {i.right}
-            <StatusBadge status={i.status} />
-          </Link>
-        </li>
-      ))}
-    </ul>
   );
 }
