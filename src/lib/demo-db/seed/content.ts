@@ -24,6 +24,7 @@ const ADMIN = "staff-admin"; // Phase 1: all content belongs to the single admin
 type CourseKey = "y3" | "y4" | "y5" | "11plus";
 
 interface LessonSpec {
+  video?: { url: string; captions: string; transcript: string };
   code: string;
   title: string;
   objective: string;
@@ -150,9 +151,9 @@ export function buildContent() {
             summary: full ? full.objective : `A short, friendly video on ${lt.toLowerCase()}, with a worked example and one to try.`,
             durationMin: full ? 25 : 4 + ((si + li) % 5),
             order: li,
-            videoUrl: "/demo/lesson.mp4",
-            captionsUrl: "/demo/lesson.vtt",
-            transcript: transcriptFor(lt, t.title),
+            videoUrl: full?.video?.url ?? "/demo/lesson.mp4",
+            captionsUrl: full?.video?.captions ?? "/demo/lesson.vtt",
+            transcript: full?.video?.transcript ?? transcriptFor(lt, t.title),
             isRevision: lt.toLowerCase().startsWith("revision") || undefined,
             code: full?.code,
             objective: full?.objective,

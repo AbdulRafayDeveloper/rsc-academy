@@ -10,6 +10,8 @@ export interface Y5Lesson {
   title: string;
   objective: string;
   content: string;
+  /** Generated lesson video (MP4 + WebVTT captions). Lessons without one use the demo placeholder. */
+  video?: { url: string; captions: string; transcript: string };
 }
 
 export interface Y5Module {
@@ -38,6 +40,11 @@ export const Y5_MATHS: Y5Strand[] = [
         lessons: [
           {
             code: "BS-Y5-M01-L01",
+            video: {
+              url: "/demo/videos/BS-Y5-M01-L01.mp4",
+              captions: "/demo/videos/BS-Y5-M01-L01.vtt",
+              transcript: `Hello! Today we're reading numbers all the way up to one million. Big numbers use the same columns as small ones. There are just more of them. The comma splits the number into two groups. Read the first group, then say thousand. Six hundred and four thousand. Then read the rest: eight hundred and ten. Look at the four. It's in the thousands column. So the four is worth four thousand. To order numbers, compare the biggest column first. Both start with six. Next, the ten thousands: zero and four. So six hundred and forty thousand, one hundred and eighty is larger. Now you try. What is the seven worth in three hundred and seventy-two thousand, five hundred and nineteen? Pause and have a go. The seven is in the ten thousands column, so it's worth seventy thousand. Brilliant!`,
+            },
             title: "Build and order numbers to a million",
             objective: "I can build and order numbers to a million.",
             content: `## What you'll learn
@@ -599,6 +606,11 @@ scale · rate · multiply by 10, 100, 1,000 · place value`,
         lessons: [
           {
             code: "BS-Y5-M05-L01",
+            video: {
+              url: "/demo/videos/BS-Y5-M05-L01.mp4",
+              captions: "/demo/videos/BS-Y5-M05-L01.vtt",
+              transcript: `Hello! Today we're going to compare fractions. Here's our question. Which is larger: three quarters, or five eighths? The bottom numbers, the denominators, are different. Four and eight. Four times two makes eight, so let's change quarters into eighths. Whatever we do to the bottom, we do to the top. Three times two is six. Now both fractions are in eighths. Six eighths and five eighths. Six is more than five, so three quarters is larger than five eighths. Top tip: whatever you multiply the denominator by, multiply the numerator by the same number. Now you try. Which is larger: two fifths, or three tenths? Pause the video and have a go. Two fifths is four tenths, so two fifths is larger. Well done!`,
+            },
             title: "Compare equivalent fractions",
             objective: "I can compare equivalent fractions.",
             content: `## What you'll learn
