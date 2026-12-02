@@ -13,7 +13,6 @@ export const EMAIL_SUBJECTS: Record<EmailTemplateId, string> = {
   renewal_reminder: "Your plan renews soon",
   cancellation: "Your plan has been cancelled",
   refund: "Your refund has been approved",
-  weekly_summary: "Your child's week in maths",
   grace_reminder: "Reminder: please update your card",
   access_paused: "Access paused",
   account_message: "A message from BrightSteps",

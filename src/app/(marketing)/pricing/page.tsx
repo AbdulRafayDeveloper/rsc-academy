@@ -29,7 +29,7 @@ export default function PricingPage() {
     { label: "All courses (Years 3, 4, 5 and 11+)", m: true, a: true },
     { label: "All quizzes, diagnostics and 3 timed mocks", m: true, a: true },
     { label: "Every printable workbook", m: true, a: true },
-    { label: "Topic-by-topic progress and weekly email", m: true, a: true },
+    { label: "Topic-by-topic progress for each child", m: true, a: true },
     { label: "Children included", m: "1", a: "1" },
     { label: "Each extra child", m: `${formatGBP(monthly.extraChildPricePence!)}/mo`, a: `${formatGBP(annual.extraChildPricePence!)}/yr` },
     { label: "Billed", m: "Monthly", a: "Once a year" },

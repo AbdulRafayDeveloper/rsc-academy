@@ -218,7 +218,7 @@ export default function BillingPage() {
 
       <p className="mt-4 text-sm text-slate">
         Cancellation terms: cancel any time from Manage plan. Access continues to the end of the period you have paid for, then stops. If a payment
-        fails, you have a 7-day grace period with reminder emails before access is paused. Refunds remove access immediately.
+        fails, you have a 7-day grace period with reminder emails before access is paused.
       </p>
 
       <section className="mt-12">

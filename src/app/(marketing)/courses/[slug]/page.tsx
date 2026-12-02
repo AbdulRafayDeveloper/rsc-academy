@@ -213,7 +213,6 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               ) : (
                 <li>Unlocks only what is listed above. Assign it to one child from your parent dashboard.</li>
               )}
-              <li>Refunds are handled by our team; refunded items are removed straight away.</li>
             </ul>
           </div>
         </div>

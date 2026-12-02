@@ -5,12 +5,12 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import type { DemoDB, EmailMessage, EmailTemplateId } from "@/types";
-import { Avatar, LogoMark } from "@/components/brand";
+import type { EmailMessage, EmailTemplateId } from "@/types";
+import { LogoMark } from "@/components/brand";
 import { siteConfig } from "@/config/site";
 import { formatDate, formatDateTime } from "@/lib/utils";
 
-export const TEMPLATE_META: Record<EmailTemplateId, { label: string; trigger: string; group: "Account" | "Payments" | "Progress" }> = {
+export const TEMPLATE_META: Record<EmailTemplateId, { label: string; trigger: string; group: "Account" | "Payments" }> = {
   welcome: { label: "Welcome", trigger: "Parent verifies their email", group: "Account" },
   verify_email: { label: "Verify email", trigger: "Parent signs up / asks to resend", group: "Account" },
   password_reset: { label: "Password reset", trigger: "Forgot password (link expires in 30 minutes)", group: "Account" },
@@ -21,7 +21,6 @@ export const TEMPLATE_META: Record<EmailTemplateId, { label: string; trigger: st
   renewal_reminder: { label: "Renewal reminder", trigger: "3 days before a plan renews", group: "Payments" },
   cancellation: { label: "Cancellation", trigger: "Parent cancels / customer.subscription.deleted", group: "Payments" },
   refund: { label: "Refund", trigger: "Stripe charge.refunded", group: "Payments" },
-  weekly_summary: { label: "Weekly progress summary", trigger: "Sunday 6pm, opted-in parents only", group: "Progress" },
   account_message: { label: "Account message", trigger: "Data requests and contact form", group: "Account" },
 };
 
@@ -43,7 +42,7 @@ function P({ children }: { children: React.ReactNode }) {
   return <p className="my-3 text-[15px] leading-relaxed text-[#16163F]">{children}</p>;
 }
 
-function Body({ email, db }: { email: EmailMessage; db?: DemoDB }) {
+function Body({ email }: { email: EmailMessage }) {
   const d = email.data;
   const name = d.name || "there";
   switch (email.template) {
@@ -154,70 +153,10 @@ function Body({ email, db }: { email: EmailMessage; db?: DemoDB }) {
           <P>{d.body}</P>
         </>
       );
-    case "weekly_summary":
-      return <WeeklySummary email={email} db={db} />;
   }
 }
 
-function WeeklySummary({ email, db }: { email: EmailMessage; db?: DemoDB }) {
-  const parent = db?.parents.find((p) => p.email === email.to);
-  const children = parent && db ? db.children.filter((c) => c.parentId === parent.id) : [];
-  const weekAgo = new Date(email.sentAt).getTime() - 7 * 86_400_000;
-  return (
-    <>
-      <P>Hi {email.data.name || parent?.name.split(" ")[0] || "there"},</P>
-      <P>Here&apos;s a calm look at this week. This summary is sent to you only, never to your children.</P>
-      {children.length === 0 && <P>Add a child and assign a plan to start seeing weekly progress here.</P>}
-      {db &&
-        children.map((c) => {
-          const attempts = db.attempts.filter((a) => a.childId === c.id && a.submittedAt);
-          const recent = attempts.filter((a) => new Date(a.submittedAt!).getTime() >= weekAgo);
-          const lessons = db.lessonProgress.filter((l) => l.childId === c.id && l.completedAt && new Date(l.completedAt).getTime() >= weekAgo).length;
-          const agg: Record<string, { a: number; m: number }> = {};
-          attempts.slice(-6).forEach((a) =>
-            a.topicBreakdown?.forEach((t) => {
-              agg[t.topicId] ??= { a: 0, m: 0 };
-              agg[t.topicId].a += t.awarded;
-              agg[t.topicId].m += t.max;
-            }),
-          );
-          const topics = Object.entries(agg)
-            .map(([id, v]) => ({ title: db.topics.find((t) => t.id === id)?.title ?? id, pct: v.m ? Math.round((v.a / v.m) * 100) : 0 }))
-            .sort((a, b) => a.pct - b.pct);
-          const weak = topics.filter((t) => t.pct < 60);
-          const strong = topics.filter((t) => t.pct >= 80).slice(-2);
-          return (
-            <div key={c.id} className="my-5 border-t border-[#E4E3F0] pt-4">
-              <div className="flex items-center gap-3">
-                <Avatar id={c.avatarId} size={40} />
-                <div>
-                  <div className="text-[16px] font-bold text-[#16163F]">{c.nickname}</div>
-                  <div className="text-[13px] text-[#5B5F7A]">
-                    Year {c.yearGroup} · {lessons} lesson{lessons === 1 ? "" : "s"} completed · {recent.length} quiz{recent.length === 1 ? "" : "zes"} or mock{recent.length === 1 ? "" : "s"} this week
-                  </div>
-                </div>
-              </div>
-              {strong.length > 0 && <P>Going well: {strong.map((t) => `${t.title} (${t.pct}%)`).join(", ")}.</P>}
-              {weak.length > 0 ? (
-                <P>
-                  Needs practice: <strong>{weak.map((t) => `${t.title} (${t.pct}%)`).join(", ")}</strong>. We&apos;ve added a revision lesson and quiz to {c.nickname}&apos;s &ldquo;Revision for Me&rdquo;.
-                </P>
-              ) : (
-                <P>No weak topics this week. Lovely work!</P>
-              )}
-            </div>
-          );
-        })}
-      <Btn href={email.actionUrl ?? "/parent/progress"}>See full progress</Btn>
-      <P>
-        <span className="text-[13px] text-[#5B5F7A]">You can turn weekly summaries off in Account Settings.</span>
-      </P>
-    </>
-  );
-}
-
-/** Full rendered email with header/footer. */
-export function EmailRender({ email, db }: { email: EmailMessage; db?: DemoDB }) {
+export function EmailRender({ email }: { email: EmailMessage }) {
   return (
     <div className="bg-[#F6F5FF] px-3 py-6 sm:px-6">
       <article className="mx-auto max-w-[560px] overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgb(22_22_63/0.06)]" aria-label={`Email: ${email.subject}`}>
@@ -228,7 +167,7 @@ export function EmailRender({ email, db }: { email: EmailMessage; db?: DemoDB })
         <div className="h-1.5 bg-[linear-gradient(90deg,#FF7A59,#FFC83D,#22C08A,#4CC3FF)]" aria-hidden />
         <div className="px-7 py-6">
           <h2 className="mb-2 font-display text-[22px] font-bold leading-tight text-[#16163F]">{email.subject}</h2>
-          <Body email={email} db={db} />
+          <Body email={email} />
         </div>
         <footer className="border-t border-[#E4E3F0] px-7 py-5 text-[12px] leading-relaxed text-[#5B5F7A]">
           <p>

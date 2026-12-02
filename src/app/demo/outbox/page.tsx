@@ -13,7 +13,6 @@ import { cn, formatRelative } from "@/lib/utils";
 export default function OutboxPage() {
   const hydrated = useHydrated();
   const emails = useDemoStore((s) => s.db.emails);
-  const db = useDemoStore((s) => s.db);
   const now = useNow(30_000);
   const [q, setQ] = React.useState("");
   const [tpl, setTpl] = React.useState<"" | EmailTemplateId>("");
@@ -111,7 +110,7 @@ export default function OutboxPage() {
                         )}
                       </div>
                       <div className="overflow-hidden ring-1 ring-line sm:rounded-2xl">
-                        <EmailRender email={selected} db={db} />
+                        <EmailRender email={selected} />
                       </div>
                     </>
                   )}

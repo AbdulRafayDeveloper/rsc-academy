@@ -4,7 +4,7 @@ import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import Link from "next/link";
 import { ChevronLeft, Lock, X } from "lucide-react";
-import type { OrderStatus, SubscriptionStatus, RefundRequest } from "@/types";
+import type { OrderStatus, SubscriptionStatus } from "@/types";
 import { Badge, Button, Dialog, DialogClose, DialogContent, Field, Textarea } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
@@ -77,15 +77,6 @@ export function SubStatusBadge({ status }: { status: SubscriptionStatus }) {
     cancelled: "neutral",
   };
   return <Badge tone={tone[status]}>{SUB_STATUS_LABEL[status]}</Badge>;
-}
-
-export function RefundStatusBadge({ status }: { status: RefundRequest["status"] }) {
-  const map: Record<RefundRequest["status"], [string, React.ComponentProps<typeof Badge>["tone"]]> = {
-    pending: ["Pending", "warning"],
-    approved: ["Approved", "success"],
-    declined: ["Declined", "neutral"],
-  };
-  return <Badge tone={map[status][1]}>{map[status][0]}</Badge>;
 }
 
 /* ---------------- Mandatory-reason dialog ---------------- */

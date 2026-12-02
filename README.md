@@ -26,7 +26,7 @@ Then open **http://localhost:3000/demo** for the guided walkthrough and one-clic
 | Parent (failed payment) | `late@demo.rsc-academy.test` | `Demo@1234` | Subscription in grace period |
 | Admin (Daniel) | `admin@demo.rsc-academy.test` | `Demo@1234` | The only staff account in Phase 1: content (courses, lessons, questions, quizzes, import), parents, learners, subscriptions, audit log. Simple email + password sign-in at `/staff/login` |
 
-**Phase 1 cleanup:** there is no teacher portal, no review/approval step, no version history screen, no staff roles, no MFA, no email-template editor, no support tickets, no reports page, no revision-rules page and no settings page. The admin creates content and publishes it directly. See `docs/PHASE1_CLEANUP.md`.
+**Phase 1 cleanup:** there is no teacher portal, no review/approval step, no version history screen, no staff roles, no MFA, no email-template editor, no support tickets, no reports page, no revision-rules page, no settings page, no refunds (Phase 2), no data download and no notifications. Parents get one Customer Support page. The admin creates content and publishes it directly. See `docs/PHASE1_CLEANUP.md`.
 
 Demo checkout cards: `4242 4242 4242 4242` succeeds and `4000 0000 0000 0002` is declined. No card data is stored, only the brand and last 4 digits.
 

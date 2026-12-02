@@ -26,8 +26,7 @@ export const parentNav: NavItem[] = [
   { href: "/parent/purchases", label: "My Purchases", icon: "Package" },
   { href: "/parent/billing", label: "Subscription & Billing", icon: "CreditCard" },
   { href: "/parent/progress", label: "Progress Reports", icon: "LineChart" },
-  { href: "/parent/notifications", label: "Notifications", icon: "Bell" },
-  { href: "/parent/support", label: "Help & Refunds", icon: "LifeBuoy" },
+  { href: "/parent/support", label: "Customer Support", icon: "LifeBuoy" },
   { href: "/parent/settings", label: "Account Settings", icon: "Settings" },
 ];
 
@@ -53,7 +52,6 @@ export const adminNav: NavItem[] = [
   { href: "/admin/subscriptions", label: "Subscriptions", icon: "Repeat", section: "Accounts" },
   { href: "/admin/products", label: "Plans & Products", icon: "Package", section: "Accounts" },
   { href: "/admin/orders", label: "Orders & Payments", icon: "Receipt", section: "Accounts" },
-  { href: "/admin/refunds", label: "Refunds", icon: "Undo2", section: "Accounts" },
   // Records
   { href: "/admin/audit-log", label: "Audit Log", icon: "ScrollText", section: "Records" },
 ];

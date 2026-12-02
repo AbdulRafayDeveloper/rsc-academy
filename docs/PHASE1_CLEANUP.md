@@ -16,10 +16,14 @@ Phase 1 runs with **one Admin**. The separate teacher portal (`/studio`) is gone
 | Staff & Roles page | `/admin/staff` (invite, change roles, disable) | Gone |
 | Email Templates page | `/admin/email-templates` | Gone. System emails (verify, reset, payment, renewal) still send |
 | MFA | 6-digit code after the password (`/staff/mfa`) | Simple email + password sign-in, straight into `/admin` |
-| Support tickets | Admin inbox (`/admin/support`), parent requests and replies (`/parent/support/[id]`) | Gone. Parent "Help & Refunds" page keeps the FAQ and refund requests. The public contact form emails the team |
+| Support tickets | Admin inbox (`/admin/support`), parent requests and replies (`/parent/support/[id]`) | Gone. The public contact form emails the team |
 | Reports page | `/admin/reports` with charts and CSV export | Gone. The dashboard keeps the headline figures |
 | Revision Rules page | `/admin/revision-rules` | Gone. Children's "Revision for Me" still works on the default rules |
 | Settings page | `/admin/settings`: VAT, grace period, webhook simulator, backups, security | Gone. Defaults stay in the data (VAT 20%, 7-day grace, 5 PIN tries) |
+| Refunds | Parent refund requests, admin Refunds page, "Refund order" button | Phase 2. A refund made directly in Stripe still removes access automatically |
+| Download my data | Parent JSON export in Account Settings | Gone. "Delete my account" stays |
+| Notifications | Parent Notifications page, in-app alerts, weekly progress email and its setting | Gone. Parents follow results in Progress Reports; payment and account emails still send |
+| Support tickets → Customer Support | Ticket conversations | One Customer Support page: FAQ, support email, message form that emails the team |
 | Plan switching and seat changes | Parent billing: switch monthly ↔ yearly, change number of children | Gone. Parents buy monthly or yearly, renew, cancel/resume, update card |
 
 ## Where content lives now
@@ -33,8 +37,8 @@ Phase 1 runs with **one Admin**. The separate teacher portal (`/studio`) is gone
 
 ## What stays
 
-- **Admin:** Dashboard (parent accounts, learners, subscribers, revenue), content (above), Parents, Learners, Subscriptions, Plans & Products, Orders & Payments, Refunds, **Audit Log**.
-- **Parent:** sign-up, buy a plan, add children, progress, billing, Help & Refunds.
+- **Admin:** Dashboard (parent accounts, learners, subscribers, revenue), content (above), Parents, Learners, Subscriptions, Plans & Products, Orders & Payments, **Audit Log**.
+- **Parent:** sign-up, buy a plan, add children, progress reports, billing, Customer Support, account settings.
 - **Learner:** lessons with video, captions and transcript, progress bar, quizzes and mocks, results, revision, workbooks. Not changed.
 
 ## Kept internally (not shown as "versions")
@@ -62,7 +66,7 @@ flowchart TD
   C --> C4[Bulk Import]
   C1 & C2 & C3 & C4 --> P{Save draft<br/>or Save & publish}
   P -->|publish| L[Live for children]
-  U --> U1[Parents] & U2[Learners] & U3[Subscriptions<br/>monthly / yearly] & U4[Orders, refunds]
+  U --> U1[Parents] & U2[Learners] & U3[Subscriptions<br/>monthly / yearly] & U4[Orders and payments]
   O --> O1[Audit log]
   L --> K[Child: lesson video → progress → quiz → results]
   P2[Parent buys plan] --> U3

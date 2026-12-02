@@ -104,7 +104,6 @@ export async function getReport(rangeDays = 56) {
       graceSubs: db.subscriptions.filter((s) => s.status === "past_due_grace").length,
       attempts: db.attempts.filter((a) => inRange(a.submittedAt ?? a.startedAt)).length,
       lessonsCompleted: db.lessonProgress.filter((l) => inRange(l.completedAt)).length,
-      pendingRefunds: db.refunds.filter((r) => r.status === "pending").length,
       draftContent:
         db.questions.filter((q) => q.status === "draft").length +
         db.lessons.filter((l) => l.status === "draft").length +

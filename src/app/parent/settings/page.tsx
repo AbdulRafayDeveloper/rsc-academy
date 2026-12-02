@@ -1,12 +1,12 @@
 "use client";
 import * as React from "react";
 import { toast } from "sonner";
-import { Download, MailWarning, ShieldCheck, Trash2 } from "lucide-react";
-import { Badge, Button, ConfirmDialog, ErrorState, Field, Input, PageHeader, PageSkeleton, Switch } from "@/components/ui";
+import { MailWarning, ShieldCheck, Trash2 } from "lucide-react";
+import { Badge, Button, ConfirmDialog, ErrorState, Field, Input, PageHeader, PageSkeleton } from "@/components/ui";
 import { Avatar } from "@/components/brand";
-import { VerifyGate, useDownload } from "@/components/parent/shared";
+import { VerifyGate } from "@/components/parent/shared";
 import { useService } from "@/lib/hooks";
-import { changePassword, getParentAccount, requestDataDeletion, requestDataExport, setWeeklySummary, updateProfile } from "@/lib/services/parent";
+import { changePassword, getParentAccount, requestDataDeletion, updateProfile } from "@/lib/services/parent";
 import { formatDate, formatDateTime } from "@/lib/utils";
 
 function Block({ id, title, description, children }: { id?: string; title: string; description?: string; children: React.ReactNode }) {
@@ -27,7 +27,6 @@ const OUTCOME: Record<string, string> = { success: "Logged in", wrong_pin: "Wron
 
 export default function SettingsPage() {
   const { data, error, loading, reload } = useService(getParentAccount);
-  const download = useDownload();
   const [nameInput, setName] = React.useState<string | null>(null);
   const [emailInput, setEmail] = React.useState<string | null>(null);
   const [cur, setCur] = React.useState("");
@@ -48,7 +47,7 @@ export default function SettingsPage() {
 
   return (
     <div>
-      <PageHeader title="Account Settings" description="Your details, password, email preferences and privacy." />
+      <PageHeader title="Account Settings" description="Your details, password and privacy." />
 
       {!parent.verified && (
         <div id="verify" className="mb-6">
@@ -116,24 +115,6 @@ export default function SettingsPage() {
         </form>
       </Block>
 
-      <Block title="Email preferences" description="Emails go to you only, never to your children.">
-        <div className="flex max-w-xl items-start justify-between gap-6">
-          <div>
-            <p className="font-semibold text-ink">Weekly progress summary</p>
-            <p className="text-sm text-slate">Every Sunday evening: scores by topic, lessons done and the revision set for each child.</p>
-          </div>
-          <Switch
-            label="Weekly progress summary"
-            checked={parent.weeklySummaryOptIn}
-            onCheckedChange={async (v) => {
-              await setWeeklySummary(v);
-              toast.success(v ? "Weekly summary turned on" : "Weekly summary turned off");
-            }}
-          />
-        </div>
-        <p className="mt-4 text-sm text-slate">Receipts, payment and security emails are always sent because they relate to your account.</p>
-      </Block>
-
       <Block title="Consent record" description="What you agreed to, and when (UK GDPR).">
         <dl className="grid max-w-xl grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
           <dt className="text-slate">Terms version</dt>
@@ -185,26 +166,8 @@ export default function SettingsPage() {
         )}
       </Block>
 
-      <Block title="Your data" description="Download everything we hold, or ask us to delete your account.">
+      <Block title="Your data" description="Ask us to delete your account and your children's data.">
         <div className="flex flex-col gap-6">
-          <div>
-            <p className="font-semibold text-ink">Download my data</p>
-            <p className="text-sm text-slate">A JSON file with your account, children, purchases, results and activity.</p>
-            <Button
-              variant="outline"
-              className="mt-2"
-              loading={busy === "export"}
-              onClick={async () => {
-                setBusy("export");
-                const { filename, json } = await requestDataExport();
-                download(filename, json);
-                setBusy(undefined);
-                toast.success("Your data export has downloaded");
-              }}
-            >
-              <Download className="size-4" aria-hidden /> Request data export
-            </Button>
-          </div>
           <div>
             <p className="font-semibold text-ink">Delete my account and data</p>
             <p className="text-sm text-slate">We delete your account and your children&apos;s learning data within 30 days. Payment records we must keep by law are kept for 6 years.</p>
@@ -222,7 +185,7 @@ export default function SettingsPage() {
             <ul className="divide-y divide-line text-sm">
               {dataRequests.map((r) => (
                 <li key={r.id} className="flex justify-between py-2">
-                  <span className="text-ink">{r.kind === "export" ? "Data export" : "Deletion request"}</span>
+                  <span className="text-ink">Deletion request</span>
                   <span className="text-slate">
                     {formatDateTime(r.createdAt)} · {r.status}
                   </span>

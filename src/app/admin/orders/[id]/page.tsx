@@ -2,13 +2,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { toast } from "sonner";
-import { Circle, CircleCheck, CircleX, Undo2 } from "lucide-react";
+import { Circle, CircleCheck, CircleX } from "lucide-react";
 import { useService } from "@/lib/hooks";
 import { getOrder } from "@/lib/services/admin";
-import { refundOrder } from "@/lib/services/webhooks";
-import { Badge, Button, DemoTag, ErrorState, PageHeader, PageSkeleton, SectionTitle } from "@/components/ui";
-import { BackLink, DL, OrderStatusBadge, ReasonDialog } from "@/components/admin/common";
+import { Badge, DemoTag, ErrorState, PageHeader, PageSkeleton, SectionTitle } from "@/components/ui";
+import { BackLink, DL, OrderStatusBadge } from "@/components/admin/common";
 import { cn, formatDate, formatDateTime, formatGBP } from "@/lib/utils";
 
 const EVENT_LABEL: Record<string, string> = {
@@ -25,7 +23,6 @@ const EVENT_LABEL: Record<string, string> = {
 export default function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data, error, loading, reload } = useService(() => getOrder(id), [id]);
-  const [refundOpen, setRefundOpen] = React.useState(false);
 
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (loading || !data) return <PageSkeleton rows={6} />;
@@ -41,13 +38,6 @@ export default function OrderDetailPage() {
           <span className="inline-flex flex-wrap items-center gap-2">
             {formatGBP(order.amountPence)} incl. VAT · <OrderStatusBadge status={order.status} /> <DemoTag>Demo Stripe</DemoTag>
           </span>
-        }
-        actions={
-          order.status === "paid" && (
-            <Button variant="outline" onClick={() => setRefundOpen(true)}>
-              <Undo2 className="size-4" aria-hidden /> Refund order
-            </Button>
-          )
         }
       />
 
@@ -134,18 +124,6 @@ export default function OrderDetailPage() {
         </aside>
       </div>
 
-      <ReasonDialog
-        open={refundOpen}
-        onOpenChange={setRefundOpen}
-        title={`Refund ${order.number}?`}
-        description={`${formatGBP(order.amountPence)} goes back to the parent's card (demo) and access to ${product?.title} is removed immediately.`}
-        confirmLabel="Refund and remove access"
-        tone="danger"
-        onConfirm={async (reason) => {
-          await refundOrder(order.id, reason);
-          toast.success("Refunded. Access removed and refund email sent.");
-        }}
-      />
     </>
   );
 }

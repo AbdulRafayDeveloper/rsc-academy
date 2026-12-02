@@ -11,7 +11,6 @@ import { uid } from "@/lib/utils";
 import { latency, requireParent, ServiceError } from "./_base";
 import { isEntitlementActive, seatInfo } from "./entitlements";
 import { sendEmail } from "./email";
-import { writeAudit } from "./audit";
 
 /* ---------------- Account ---------------- */
 export async function getParentAccount() {
@@ -51,45 +50,7 @@ export async function changePassword(current: string, next: string) {
   });
 }
 
-export async function setWeeklySummary(optIn: boolean) {
-  await latency(100, 200);
-  const parent = requireParent();
-  mutateDB((d) => {
-    d.parents.find((x) => x.id === parent.id)!.weeklySummaryOptIn = optIn;
-  });
-}
-
 /** Builds a JSON export of everything we hold for this family (UK GDPR access request). */
-export async function requestDataExport(): Promise<{ filename: string; json: string }> {
-  await latency(400, 700);
-  const db = getDB();
-  const parent = requireParent(db);
-  const childIds = db.children.filter((c) => c.parentId === parent.id).map((c) => c.id);
-  const { passwordHash: _p, ...p } = parent;
-  void _p;
-  const data = {
-    exportedAt: nowISO(),
-    note: "Demo export. Real export will be generated server-side and emailed as a secure link.",
-    parent: p,
-    children: db.children.filter((c) => childIds.includes(c.id)).map(({ pinHash: _h, ...c }) => {
-      void _h;
-      return c;
-    }),
-    orders: db.orders.filter((o) => o.parentId === parent.id),
-    payments: db.payments.filter((x) => x.parentId === parent.id),
-    receipts: db.receipts.filter((x) => x.parentId === parent.id),
-    subscriptions: db.subscriptions.filter((x) => x.parentId === parent.id),
-    entitlements: db.entitlements.filter((x) => x.parentId === parent.id),
-    attempts: db.attempts.filter((a) => childIds.includes(a.childId)),
-    lessonProgress: db.lessonProgress.filter((a) => childIds.includes(a.childId)),
-    loginActivity: db.loginActivity.filter((l) => l.parentId === parent.id),
-  };
-  mutateDB((d) => {
-    d.dataRequests.unshift({ id: uid("dr"), parentId: parent.id, kind: "export", status: "completed", createdAt: nowISO(), completedAt: nowISO() });
-  });
-  return { filename: `rsc-academy-data-export-${new Date(nowMs()).toISOString().slice(0, 10)}.json`, json: JSON.stringify(data, null, 2) };
-}
-
 /** Deletion request: recorded and acknowledged by email; ops completes it within 30 days. */
 export async function requestDataDeletion(confirmPassword: string) {
   await latency();
@@ -320,52 +281,6 @@ export async function getShop() {
   return { products, owned, verified: parent.verified, email: parent.email, activePlan };
 }
 
-/* ---------------- Notifications ---------------- */
-export async function listNotifications() {
-  await latency(100, 200);
-  const db = getDB();
-  const parent = requireParent(db);
-  return db.notifications.filter((n) => n.parentId === parent.id).sort((a, b) => b.at.localeCompare(a.at));
-}
-
-export async function markNotificationsRead(ids: string[] | "all") {
-  await latency(60, 120);
-  const parent = requireParent();
-  mutateDB((d) => {
-    d.notifications.forEach((n) => {
-      if (n.parentId === parent.id && (ids === "all" || ids.includes(n.id))) n.read = true;
-    });
-  });
-}
-
-/* ---------------- Help & refunds (parent side; no support tickets in Phase 1) ---------------- */
-export async function getHelpAndRefunds() {
-  await latency();
-  const db = getDB();
-  const parent = requireParent(db);
-  return {
-    refunds: db.refunds.filter((r) => r.parentId === parent.id).map((r) => ({ ...r, order: db.orders.find((o) => o.id === r.orderId), product: db.products.find((p) => p.id === db.orders.find((o) => o.id === r.orderId)?.productId) })),
-    refundableOrders: db.orders
-      .filter((o) => o.parentId === parent.id && o.status === "paid")
-      .map((o) => ({ ...o, product: db.products.find((p) => p.id === o.productId) })),
-  };
-}
-
-export async function requestRefund(orderId: string, reason: string) {
-  await latency();
-  const db = getDB();
-  const parent = requireParent(db);
-  const order = db.orders.find((o) => o.id === orderId && o.parentId === parent.id);
-  if (!order || order.status !== "paid") throw new ServiceError("Choose a paid order.", "invalid");
-  if (!reason.trim()) throw new ServiceError("Tell us briefly why.", "invalid");
-  if (db.refunds.some((r) => r.orderId === orderId && r.status === "pending")) throw new ServiceError("There is already a refund request for this order.", "conflict");
-  const product = db.products.find((p) => p.id === order.productId);
-  mutateDB((d) => {
-    d.refunds.unshift({ id: uid("rf"), parentId: parent.id, orderId, reason: reason.trim(), status: "pending", createdAt: nowISO() });
-    writeAudit(d, "refund.request", `Order ${order.number}`, `${product?.title ?? ""}: ${reason.trim()}`);
-  });
-}
-
 /* ---------------- Dashboard ---------------- */
 export async function getDashboard() {
   await latency();
@@ -380,8 +295,6 @@ export async function getDashboard() {
   if (sub?.status === "paused") alerts.push({ tone: "danger", title: "Access paused", body: "We could not take payment. Update your card to restore access.", href: "/parent/billing", cta: "Fix payment" });
   if (sub?.status === "cancel_at_period_end") alerts.push({ tone: "info", title: "Plan cancelled", body: "Access continues to the end of your paid period.", href: "/parent/billing", cta: "Resume plan" });
   db.children.filter((c) => c.parentId === parent.id && c.lockedAt).forEach((c) => alerts.push({ tone: "warning", title: `${c.nickname}'s profile is locked`, body: "Too many wrong PIN attempts. Reset the PIN to unlock.", href: "/parent/children", cta: "Reset PIN" }));
-  const unread = db.notifications.filter((n) => n.parentId === parent.id && !n.read && n.kind === "result");
-  unread.slice(0, 2).forEach((n) => alerts.push({ tone: "success", title: n.title, body: n.body, href: n.href, cta: "See results" }));
   return {
     parent: { name: parent.name, verified: parent.verified },
     subscription: sub ? { ...sub, product: db.products.find((p) => p.id === sub.productId)! } : undefined,

@@ -242,7 +242,7 @@ export async function toggleFlag(attemptId: string, questionId: string) {
   });
 }
 
-/** Marks, stores the result, evaluates revision rules, tells the parent. */
+/** Marks, stores the result and evaluates revision rules. Parents see results in Progress Reports. */
 function finalise(attemptId: string, answers: Record<string, AnswerValue>, auto: boolean) {
   mutateDB((d) => {
     const a = d.attempts.find((x) => x.id === attemptId);
@@ -258,25 +258,6 @@ function finalise(attemptId: string, answers: Record<string, AnswerValue>, auto:
     const outcome = evaluateRevision(d, a, nowMs(), () => uid("rec"));
     applyRevision(d, outcome, a.childId, nowISO());
 
-    const child = d.children.find((c) => c.id === a.childId);
-    if (child) {
-      const weak = outcome.recommendations.map((r) => d.topics.find((t) => t.id === r.topicId)?.title).filter(Boolean);
-      const locked = outcome.lockedTopicIds.map((id) => d.topics.find((t) => t.id === id)?.title).filter(Boolean);
-      const bits = [
-        weak.length ? `${weak.join(", ")} needs practice, so revision has been added.` : "",
-        locked.length ? `${locked.join(", ")} needs practice (revision available to unlock).` : "",
-      ].filter(Boolean);
-      d.notifications.unshift({
-        id: uid("n"),
-        parentId: child.parentId,
-        kind: "result",
-        title: `${child.nickname} finished ${assessment.title}`,
-        body: `Scored ${a.scorePct}%${auto ? " (handed in automatically when time ran out)" : ""}. ${bits.join(" ")}`.trim(),
-        at: nowISO(),
-        read: false,
-        href: `/parent/progress/${child.id}`,
-      });
-    }
   });
 }
 

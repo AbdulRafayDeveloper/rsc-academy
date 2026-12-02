@@ -55,7 +55,6 @@ export async function parentSignUp(input: { name: string; email: string; passwor
       verified: false,
       createdAt: nowISO(),
       familyCode: code,
-      weeklySummaryOptIn: true,
       stripeCustomerId: `cus_demo_${parentId}`,
       consent: {
         termsVersion: "2026-11-draft",

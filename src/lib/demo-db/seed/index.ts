@@ -11,7 +11,6 @@ import type {
   Entitlement,
   LessonProgress,
   LoginActivity,
-  Notification,
   Order,
   Parent,
   Payment,
@@ -19,7 +18,6 @@ import type {
   Question,
   Receipt,
   Recommendation,
-  RefundRequest,
   StaffUser,
   Subscription,
 } from "@/types";
@@ -82,11 +80,11 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
   const consent = (d: number) => ({ termsVersion: "2026-11-draft", privacyVersion: "2026-11-draft", acceptedAt: iso(d), marketingOptIn: false });
   const card = { brand: "Visa", last4: "4242", expMonth: 8, expYear: 2029 };
   const parents: Parent[] = [
-    { id: "p-sarah", name: "Sarah Khan", email: "sarah@demo.rsc-academy.test", passwordHash: pw, verified: true, createdAt: iso(-62), consent: consent(-62), familyCode: "FAM-7K2Q", weeklySummaryOptIn: true, stripeCustomerId: "cus_demo_sarah", card },
-    { id: "p-new", name: "Nadia Roberts", email: "new@demo.rsc-academy.test", passwordHash: pw, verified: true, createdAt: iso(-1), consent: consent(-1), familyCode: "FAM-3MPX", weeklySummaryOptIn: true, stripeCustomerId: "cus_demo_new" },
-    { id: "p-unverified", name: "Owen Price", email: "unverified@demo.rsc-academy.test", passwordHash: pw, verified: false, createdAt: iso(0, -3), consent: consent(0), familyCode: "FAM-9HVD", weeklySummaryOptIn: true, stripeCustomerId: "cus_demo_unverified" },
-    { id: "p-late", name: "James Wright", email: "late@demo.rsc-academy.test", passwordHash: pw, verified: true, createdAt: iso(-75), consent: consent(-75), familyCode: "FAM-4TRL", weeklySummaryOptIn: false, stripeCustomerId: "cus_demo_late", card: { brand: "Mastercard", last4: "0002", expMonth: 1, expYear: 2027 } },
-    { id: "p-emma", name: "Emma Davies", email: "emma@demo.rsc-academy.test", passwordHash: pw, verified: true, createdAt: iso(-40), consent: consent(-40), familyCode: "FAM-8BNC", weeklySummaryOptIn: true, stripeCustomerId: "cus_demo_emma", card: { brand: "Visa", last4: "1881", expMonth: 3, expYear: 2028 } },
+    { id: "p-sarah", name: "Sarah Khan", email: "sarah@demo.rsc-academy.test", passwordHash: pw, verified: true, createdAt: iso(-62), consent: consent(-62), familyCode: "FAM-7K2Q", stripeCustomerId: "cus_demo_sarah", card },
+    { id: "p-new", name: "Nadia Roberts", email: "new@demo.rsc-academy.test", passwordHash: pw, verified: true, createdAt: iso(-1), consent: consent(-1), familyCode: "FAM-3MPX", stripeCustomerId: "cus_demo_new" },
+    { id: "p-unverified", name: "Owen Price", email: "unverified@demo.rsc-academy.test", passwordHash: pw, verified: false, createdAt: iso(0, -3), consent: consent(0), familyCode: "FAM-9HVD", stripeCustomerId: "cus_demo_unverified" },
+    { id: "p-late", name: "James Wright", email: "late@demo.rsc-academy.test", passwordHash: pw, verified: true, createdAt: iso(-75), consent: consent(-75), familyCode: "FAM-4TRL", stripeCustomerId: "cus_demo_late", card: { brand: "Mastercard", last4: "0002", expMonth: 1, expYear: 2027 } },
+    { id: "p-emma", name: "Emma Davies", email: "emma@demo.rsc-academy.test", passwordHash: pw, verified: true, createdAt: iso(-40), consent: consent(-40), familyCode: "FAM-8BNC", stripeCustomerId: "cus_demo_emma", card: { brand: "Visa", last4: "1881", expMonth: 3, expYear: 2028 } },
   ];
 
   /* ---------------- Children ---------------- */
@@ -252,29 +250,15 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
     mkQ("Q-9002", "t-y5-percentages", "What is 30% of 90?", 27, "10% of 90 is 9, so 30% is 27."),
   );
 
-  /* ---------------- Refunds ---------------- */
-  const refunds: RefundRequest[] = [
-    { id: "rf_1", parentId: "p-emma", orderId: orders.find((o) => o.status === "refunded")!.id, reason: "Bought mock pack twice (already in bundle)", status: "approved", createdAt: iso(-19), decidedAt: iso(-18), decidedBy: ADMIN, note: "Duplicate content" },
-    { id: "rf_2", parentId: "p-sarah", orderId: orders.find((o) => o.productId === "prod-wb-y5-fractions")!.id, reason: "Printed it at the centre already, didn't need the PDF", status: "pending", createdAt: iso(-1) },
-  ];
-
-  /* ---------------- Emails & notifications ---------------- */
+  /* ---------------- Emails ---------------- */
   const emails: EmailMessage[] = [
     { id: "em_1", template: "welcome", to: "sarah@demo.rsc-academy.test", subject: "Welcome to BrightSteps", trigger: "Account verified", sentAt: iso(-62), data: { name: "Sarah" } },
     { id: "em_2", template: "payment_success", to: "sarah@demo.rsc-academy.test", subject: "Payment received: Monthly Plan", trigger: "checkout.session.completed", sentAt: iso(-58), data: { name: "Sarah", product: "Monthly Plan (2 children)", amount: "£29.98" } },
-    { id: "em_3", template: "weekly_summary", to: "sarah@demo.rsc-academy.test", subject: "Ayaan and Zara's week in maths", trigger: "Weekly summary (Sunday 6pm)", sentAt: iso(-3), data: { name: "Sarah" } },
     { id: "em_4", template: "payment_failed", to: "late@demo.rsc-academy.test", subject: "Your payment didn't go through", trigger: "invoice.payment_failed", sentAt: iso(-3), data: { name: "James", amount: "£19.99", graceDays: "7" } },
     { id: "em_5", template: "refund", to: "emma@demo.rsc-academy.test", subject: "Your refund has been approved", trigger: "charge.refunded", sentAt: iso(-18), data: { name: "Emma", amount: "£14.99", product: "11+ Mock Test Pack" } },
     { id: "em_6", template: "verify_email", to: "unverified@demo.rsc-academy.test", subject: "Please confirm your email address", trigger: "Sign up", sentAt: iso(0, -3), data: { name: "Owen" }, actionUrl: "/verify-email?token=tok_unverified" },
     { id: "em_7", template: "renewal_reminder", to: "sarah@demo.rsc-academy.test", subject: "Your plan renews soon", trigger: "3 days before renewal", sentAt: iso(-1), data: { name: "Sarah", date: iso(2), amount: "£29.98" } },
   ];
-  const notifications: Notification[] = [
-    { id: "n_1", parentId: "p-sarah", kind: "result", title: "Ayaan finished 11+ Mock Exam B", body: `Scored ${lastAyaan.scorePct}%. Fractions needs practice, so revision has been added.`, at: lastAyaan.submittedAt!, read: false, href: "/parent/progress/ch-ayaan" },
-    { id: "n_2", parentId: "p-sarah", kind: "renewal", title: "Plan renews in 2 days", body: "Your Monthly Plan (2 children) renews soon.", at: iso(-1), read: false, href: "/parent/billing" },
-    { id: "n_3", parentId: "p-sarah", kind: "summary", title: "Weekly summary sent", body: "Your weekly progress email is in your inbox.", at: iso(-3), read: true },
-    { id: "n_5", parentId: "p-late", kind: "payment", title: "Payment failed", body: "We couldn't take your payment. Update your card within 7 days to keep access.", at: iso(-3), read: false, href: "/parent/billing" },
-  ];
-
   /* ---------------- Activity & audit ---------------- */
   const loginActivity: LoginActivity[] = [
     { id: "la_1", childId: "ch-ayaan", parentId: "p-sarah", at: iso(-1, 16), outcome: "success", method: "who_is_learning" },
@@ -289,7 +273,6 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
   };
   const auditLog: AuditLogEntry[] = [
     audit(-20, ADMIN, "product.update", "Product prod-bundle", "Price £49.00 (demo)"),
-    audit(-18, ADMIN, "refund.approve", "Refund rf_1", "Access removed for 11+ Mock Test Pack"),
     audit(-10, ADMIN, "access.grant", "Parent James Wright", "Reason: Goodwill: download link failed at centre event"),
     audit(-2, ADMIN, "content.create", "Question Q-9002"),
     audit(-1, ADMIN, "backup.restore_test", "Backups", "Restore test passed"),
@@ -302,7 +285,7 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
     parents, children, loginActivity, staff, products, orders, payments, receipts, subscriptions, entitlements,
     webhookEvents: [],
     courses, strands: content.strands, topics, lessons, workbooks, lessonProgress, questions, assessments, attempts,
-    revisionRules: content.revisionRules, recommendations, auditLog, refunds, emails, notifications,
+    revisionRules: content.revisionRules, recommendations, auditLog, emails,
     dataRequests: [],
     tokens: [{ token: "tok_unverified", kind: "verify", email: "unverified@demo.rsc-academy.test", expiresAt: iso(1) }],
     feedback: [],

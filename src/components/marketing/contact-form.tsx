@@ -12,7 +12,7 @@ import { useHydrated } from "@/lib/hooks";
 const schema = z.object({
   name: z.string().trim().min(2, "Please tell us your name."),
   email: z.string().trim().email("Please enter a valid email address."),
-  topic: z.enum(["general", "billing", "technical", "content", "refund"]),
+  topic: z.enum(["general", "billing", "technical", "content"]),
   message: z.string().trim().min(10, "Please write at least 10 characters.").max(2000, "Please keep it under 2,000 characters."),
   consent: z.literal(true, { message: "Please confirm we can reply to you by email." }),
 });
@@ -71,7 +71,6 @@ export function ContactForm() {
           <option value="billing">Billing or plans</option>
           <option value="technical">Something isn&apos;t working</option>
           <option value="content">Lessons or questions</option>
-          <option value="refund">A refund</option>
         </NativeSelect>
       </Field>
       <Field id="c-message" label="Your message" className="sm:col-span-2" hint="Please don't include your child's surname or school." error={errors.message?.message}>

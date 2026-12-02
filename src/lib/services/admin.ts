@@ -10,7 +10,6 @@ import type {
   Order,
   Parent,
   Product,
-  RefundRequest,
   StaffUser,
   Subscription,
 } from "@/types";
@@ -21,7 +20,6 @@ import { latency, requireStaff, ServiceError } from "./_base";
 import { writeAudit } from "./audit";
 import { sendEmail } from "./email";
 import { isEntitlementActive } from "./entitlements";
-import { refundOrder } from "./webhooks";
 
 /* ---------------- guard helper ---------------- */
 export function requireAdmin() {
@@ -159,7 +157,6 @@ export async function getOrder(id: string) {
     payments,
     receipts: db.receipts.filter((r) => payments.some((p) => p.id === r.paymentId)),
     entitlements: db.entitlements.filter((e) => e.orderId === id),
-    refunds: db.refunds.filter((r) => r.orderId === id),
     webhookEvents: db.webhookEvents.filter((e) => JSON.stringify(e.payload).includes(id)),
   };
 }
@@ -218,71 +215,6 @@ export async function adminSetCancelAtPeriodEnd(subId: string, cancel: boolean, 
       s.cancelledAt = undefined;
     }
     writeAudit(db, cancel ? "subscription.cancel_at_period_end" : "subscription.resume", `Subscription ${subId}`, `Reason: ${reason}`);
-  });
-}
-
-/* ======================================================================
-   Refunds
-   ====================================================================== */
-export async function listRefunds() {
-  await latency();
-  requireAdmin();
-  const db = getDB();
-  return db.refunds
-    .map((r) => {
-      const order = db.orders.find((o) => o.id === r.orderId);
-      return {
-        ...r,
-        parentName: db.parents.find((p) => p.id === r.parentId)?.name ?? "Unknown",
-        orderNumber: order?.number ?? r.orderId,
-        amountPence: order?.amountPence ?? 0,
-        productTitle: db.products.find((p) => p.id === order?.productId)?.title ?? "",
-        decidedByName: db.staff.find((s) => s.id === r.decidedBy)?.name,
-      };
-    })
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-}
-
-export async function approveRefund(refundId: string, note: string) {
-  const user = requireAdmin();
-  const r = getDB().refunds.find((x) => x.id === refundId);
-  if (!r) throw new ServiceError("Refund request not found.", "not_found");
-  if (r.status !== "pending") throw new ServiceError("This request has already been decided.", "conflict");
-  // refundOrder handles the Stripe (demo) refund webhook, immediate access removal, email,
-  // order events, approving the pending request and the audit entry.
-  await refundOrder(r.orderId, note || r.reason);
-  mutateDB((db) => {
-    const x = db.refunds.find((y) => y.id === refundId)!;
-    x.status = "approved";
-    x.decidedAt ??= nowISO();
-    x.decidedBy = user.id;
-    x.note = note || r.reason;
-  });
-}
-
-export async function declineRefund(refundId: string, note: string) {
-  await latency();
-  const user = requireAdmin();
-  if (note.trim().length < 5) throw new ServiceError("Please explain why (at least 5 characters). The parent will see this.");
-  mutateDB((db) => {
-    const r = db.refunds.find((x) => x.id === refundId);
-    if (!r) throw new ServiceError("Refund request not found.", "not_found");
-    if (r.status !== "pending") throw new ServiceError("This request has already been decided.", "conflict");
-    r.status = "declined";
-    r.decidedAt = nowISO();
-    r.decidedBy = user.id;
-    r.note = note;
-    db.notifications.unshift({
-      id: uid("n"),
-      parentId: r.parentId,
-      kind: "payment",
-      title: "Refund request declined",
-      body: note,
-      at: nowISO(),
-      read: false,
-      href: "/parent/support",
-    });
-    writeAudit(db, "refund.decline", `Refund ${refundId}`, note);
   });
 }
 
@@ -357,16 +289,6 @@ export async function grantAccess(input: { parentId: string; productId: string; 
       reason: input.reason.trim(),
     };
     db.entitlements.push(e);
-    db.notifications.unshift({
-      id: uid("n"),
-      parentId: parent.id,
-      kind: "account",
-      title: `${product.title} added to your account`,
-      body: "Our team has given you access. You can assign it to a child in My Purchases.",
-      at: nowISO(),
-      read: false,
-      href: "/parent/purchases",
-    });
     writeAudit(db, "access.grant", `Parent ${parent.name}`, `${product.title}. Reason: ${input.reason.trim()}`);
   });
 }
@@ -459,4 +381,4 @@ export function lookupNames() {
   };
 }
 
-export type { Parent, RefundRequest };
+export type { Parent };

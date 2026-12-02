@@ -122,7 +122,7 @@ export function ForParents() {
             weak topic → revision
           </Annotation>
           <Annotation className="-bottom-14 right-10 hidden lg:flex" rotate={-3} arrowClassName="rotate-[250deg]">
-            weekly email, parents only
+            progress per child
           </Annotation>
         </div>
 
@@ -134,7 +134,7 @@ export function ForParents() {
             <strong className="text-ink">Weak topic → revision:</strong> under 60% gets a lesson and quiz.
           </li>
           <li>
-            <strong className="text-ink">Weekly email:</strong> a short summary, sent to you only.
+            <strong className="text-ink">Progress per child:</strong> lessons done and scores, visible to you only.
           </li>
         </ul>
       </div>

@@ -4,7 +4,7 @@
  */
 import { getDB, mutateDB } from "@/lib/demo-db/store";
 import { nowISO } from "@/lib/demo-db/clock";
-import { formatDate, uid } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 import { latency, requireParent, ServiceError } from "./_base";
 import { sendEmail } from "./email";
 import { cardBrand } from "./checkout";
@@ -31,7 +31,6 @@ export async function cancelSubscription(subscriptionId: string) {
       trigger: "Parent cancelled (Customer Portal)",
       data: { name: parent.name.split(" ")[0], date: formatDate(s.currentPeriodEnd) },
     });
-    d.notifications.unshift({ id: uid("n"), parentId: parent.id, kind: "payment", title: "Plan cancelled", body: `Access continues until ${formatDate(s.currentPeriodEnd)}, then stops. No further payments.`, at: nowISO(), read: false, href: "/parent/billing" });
   });
   return `Cancelled. Access continues until ${formatDate(sub.currentPeriodEnd)}.`;
 }

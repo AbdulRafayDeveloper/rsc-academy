@@ -184,7 +184,7 @@ export function AppShell({ panel, children }: { panel: Panel; children: React.Re
 }
 
 function ParentBottomBar({ pathname }: { pathname: string }) {
-  const tabs = parentNav.filter((i) => ["/parent", "/parent/children", "/parent/progress", "/parent/shop", "/parent/notifications"].includes(i.href));
+  const tabs = parentNav.filter((i) => ["/parent", "/parent/children", "/parent/progress", "/parent/shop", "/parent/support"].includes(i.href));
   return (
     <nav
       aria-label="Quick menu"

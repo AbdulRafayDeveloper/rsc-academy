@@ -6,7 +6,7 @@ import { siteConfig } from "@/config/site";
 import { latency } from "./_base";
 import { sendEmail } from "./email";
 
-export type ContactTopic = "general" | "billing" | "technical" | "content" | "refund";
+export type ContactTopic = "general" | "billing" | "technical" | "content";
 
 export interface ContactInput {
   name: string;

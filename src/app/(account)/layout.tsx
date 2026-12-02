@@ -24,7 +24,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
             </span>
           </p>
           <p className="mt-6 text-lg text-white/75">
-            Scores by topic, the revision we&apos;ve set, and a weekly email for you. Nothing for your child but calm, clear maths.
+            Scores by topic and the revision we&apos;ve set, visible to you only. Nothing for your child but calm, clear maths.
           </p>
         </div>
         <p className="relative z-10 text-sm text-white/60">{siteConfig.pilotLine}</p>

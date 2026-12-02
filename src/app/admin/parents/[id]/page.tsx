@@ -135,7 +135,6 @@ export default function ParentDetailPage() {
               items={[
                 ["Joined", formatDate(parent.createdAt)],
                 ["Family code", <span key="fc" className="font-mono">{parent.familyCode}</span>],
-                ["Weekly summary", parent.weeklySummaryOptIn ? "Opted in" : "Opted out"],
                 ["Consent", `Terms ${parent.consent.termsVersion}, Privacy ${parent.consent.privacyVersion}`],
                 ["Consent time", formatDateTime(parent.consent.acceptedAt)],
                 ["Card", parent.card ? `${parent.card.brand} •••• ${parent.card.last4}` : "None"],

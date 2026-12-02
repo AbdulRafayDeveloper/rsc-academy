@@ -4,12 +4,9 @@
  * replays are recorded as duplicates and change nothing (checklist #8).
  */
 import type { DemoDB, Order, Product, Subscription, WebhookType } from "@/types";
-import { getDB, mutateDB } from "@/lib/demo-db/store";
 import { nowISO, nowMs, DAY_MS } from "@/lib/demo-db/clock";
 import { formatDate, formatGBP, uid } from "@/lib/utils";
-import { latency, requireStaff, ServiceError } from "./_base";
 import { sendEmail } from "./email";
-import { writeAudit } from "./audit";
 
 export interface WebhookInput {
   id: string;
@@ -110,7 +107,6 @@ function handleCheckoutCompleted(db: DemoDB, evt: WebhookInput): string {
     data: { name: firstName(parent.name), product: product.title, amount: formatGBP(order.amountPence), receipt: receipt.number },
     actionUrl: `/parent/billing/receipts/${receipt.id}`,
   });
-  db.notifications.unshift({ id: uid("n"), parentId: parent.id, kind: "payment", title: `Payment received: ${product.title}`, body: `${formatGBP(order.amountPence)} paid. Receipt ${receipt.number}.`, at: now, read: false, href: `/parent/billing/receipts/${receipt.id}` });
   return `Order ${order.number} paid; access granted${subscriptionId ? " and subscription started" : ""}.`;
 }
 
@@ -131,7 +127,6 @@ function handlePaymentFailed(db: DemoDB, evt: WebhookInput): string {
   sub.status = "past_due_grace";
   sub.graceEndsAt = new Date(nowMs() + db.settings.gracePeriodDays * DAY_MS).toISOString();
   sendEmail(db, { template: "payment_failed", to: parent.email, trigger: "invoice.payment_failed", data: { name: firstName(parent.name), amount: formatGBP(amount), graceDays: String(db.settings.gracePeriodDays), date: formatDate(sub.graceEndsAt) }, actionUrl: "/parent/billing" });
-  db.notifications.unshift({ id: uid("n"), parentId: parent.id, kind: "payment", title: "Payment failed", body: `Update your card by ${formatDate(sub.graceEndsAt)} to keep access.`, at: now, read: false, href: "/parent/billing" });
   return `Payment failed; grace period until ${formatDate(sub.graceEndsAt)}.`;
 }
 
@@ -187,7 +182,6 @@ function handleRefund(db: DemoDB, evt: WebhookInput): string {
   const parent = db.parents.find((p) => p.id === order.parentId)!;
   const product = db.products.find((p) => p.id === order.productId);
   sendEmail(db, { template: "refund", to: parent.email, trigger: "charge.refunded", data: { name: firstName(parent.name), amount: formatGBP(order.amountPence), product: product?.title ?? "your purchase" } });
-  db.notifications.unshift({ id: uid("n"), parentId: parent.id, kind: "payment", title: "Refund processed", body: `${formatGBP(order.amountPence)} refunded for ${product?.title}. Access has been removed.`, at: now, read: false, href: "/parent/purchases" });
   return `Order ${order.number} refunded; access removed immediately.`;
 }
 
@@ -222,27 +216,5 @@ export function processWebhookEvent(db: DemoDB, evt: WebhookInput): string {
 }
 
 export const newEventId = () => `evt_demo_${Math.random().toString(36).slice(2, 12)}`;
-
-/** Admin refund (M12.1, flow F): removes access immediately via the refund webhook. */
-export async function refundOrder(orderId: string, reason: string) {
-  await latency();
-  requireStaff();
-  if (!reason.trim()) throw new ServiceError("A reason is required.", "invalid");
-  const order = getDB().orders.find((o) => o.id === orderId);
-  if (!order) throw new ServiceError("Order not found.", "not_found");
-  if (order.status !== "paid") throw new ServiceError("Only paid orders can be refunded.", "invalid");
-  let result = "";
-  mutateDB((d) => {
-    result = processWebhookEvent(d, { id: newEventId(), type: "charge.refunded", payload: { orderId, reason } });
-    d.refunds.filter((r) => r.orderId === orderId && r.status === "pending").forEach((r) => {
-      r.status = "approved";
-      r.decidedAt = nowISO();
-      r.decidedBy = d.session.kind === "staff" ? d.session.staffId : undefined;
-      r.note = reason;
-    });
-    writeAudit(d, "refund.approve", `Order ${order.number}`, `Reason: ${reason}. ${result}`);
-  });
-  return result;
-}
 
 export type { Order };

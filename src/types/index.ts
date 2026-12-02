@@ -24,7 +24,6 @@ export interface Parent {
   createdAt: ISO;
   consent: ConsentRecord;
   familyCode: string; // e.g. FAM-7K2Q
-  weeklySummaryOptIn: boolean;
   stripeCustomerId: string; // demo
   card?: { brand: string; last4: string; expMonth: number; expYear: number };
 }
@@ -395,18 +394,6 @@ export interface AuditLogEntry {
   detail?: string;
 }
 
-export interface RefundRequest {
-  id: ID;
-  parentId: ID;
-  orderId: ID;
-  reason: string;
-  status: "pending" | "approved" | "declined";
-  createdAt: ISO;
-  decidedAt?: ISO;
-  decidedBy?: ID;
-  note?: string;
-}
-
 export type EmailTemplateId =
   | "welcome"
   | "verify_email"
@@ -416,7 +403,6 @@ export type EmailTemplateId =
   | "renewal_reminder"
   | "cancellation"
   | "refund"
-  | "weekly_summary"
   | "grace_reminder"
   | "access_paused"
   | "account_message";
@@ -432,21 +418,10 @@ export interface EmailMessage {
   actionUrl?: string; // e.g. verification link
 }
 
-export interface Notification {
-  id: ID;
-  parentId: ID;
-  kind: "result" | "payment" | "renewal" | "summary" | "account";
-  title: string;
-  body: string;
-  at: ISO;
-  read: boolean;
-  href?: string;
-}
-
 export interface DataRequest {
   id: ID;
   parentId: ID;
-  kind: "export" | "deletion";
+  kind: "deletion";
   status: "received" | "completed";
   createdAt: ISO;
   completedAt?: ISO;
@@ -507,9 +482,7 @@ export interface DemoDB {
   revisionRules: RevisionRule[];
   recommendations: Recommendation[];
   auditLog: AuditLogEntry[];
-  refunds: RefundRequest[];
   emails: EmailMessage[];
-  notifications: Notification[];
   dataRequests: DataRequest[];
   tokens: AuthToken[];
   feedback: Feedback[];

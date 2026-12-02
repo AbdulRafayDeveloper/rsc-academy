@@ -45,7 +45,6 @@ export default function AdminDashboard() {
         <Figure label="New sign-ups" value={r.totals.signups} hint="parents" />
         <Figure label="Active subscriptions" value={r.totals.activeSubs} hint={`${r.totals.graceSubs} in grace period`} tone="good" />
         <Figure label="Failed payments" value={r.totals.failedPayments} tone={r.totals.failedPayments ? "warn" : "default"} hint="in range" />
-        <Figure label="Refund requests" value={r.totals.pendingRefunds} tone={r.totals.pendingRefunds ? "warn" : "default"} hint="waiting for a decision" />
       </FigureRow>
 
       <div className="grid gap-10 xl:grid-cols-5">

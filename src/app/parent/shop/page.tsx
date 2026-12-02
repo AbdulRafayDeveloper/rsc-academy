@@ -95,7 +95,7 @@ function ShopInner() {
             </div>
           ))}
         </div>
-        <p className="mt-3 text-sm text-slate">Cancel any time. Access continues to the end of the period you paid for. Refunds remove access straight away.</p>
+        <p className="mt-3 text-sm text-slate">Cancel any time. Access continues to the end of the period you paid for.</p>
       </section>
 
       {/* Single items: shelf rows */}
