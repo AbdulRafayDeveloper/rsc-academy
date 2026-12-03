@@ -75,7 +75,7 @@ export default function ReceiptPage() {
           </tfoot>
         </table>
         <footer className="mt-10 border-t border-line pt-4 text-xs text-slate">
-          {siteConfig.name} by {siteConfig.parentBrand}. Questions? {siteConfig.supportEmail}. VAT number to be confirmed (demo). This is a
+          {siteConfig.name}. Questions? {siteConfig.supportEmail}. VAT number to be confirmed (demo). This is a
           demo receipt: no real payment was taken.
         </footer>
       </article>

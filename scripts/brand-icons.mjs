@@ -11,9 +11,9 @@ const iconOnly = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">${
 const appIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="9" fill="${C.cream}"/><g transform="translate(4 4) scale(0.8)">${mark(C.sun, C.primary, C.coral)}</g></svg>`;
 const appIconSquare = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="${C.cream}"/><g transform="translate(6 6) scale(0.7)">${mark(C.sun, C.primary, C.coral)}</g></svg>`;
 const word = (fill, sub) =>
-  `<text x="50" y="26" font-family="Bricolage Grotesque, Plus Jakarta Sans, Arial, sans-serif" font-weight="800" font-size="22" fill="${fill}">BrightSteps</text><text x="51" y="38" font-family="Plus Jakarta Sans, Arial, sans-serif" font-weight="600" font-size="8" letter-spacing="0.6" fill="${sub}">BY RAISING SUCCESSFUL CHILDREN</text>`;
-const full = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 42" role="img" aria-label="BrightSteps by Raising Successful Children">${mark(C.sun, C.primary, C.coral)}${word(C.ink, "#5B5F7A")}</svg>`;
-const white = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 42" role="img" aria-label="BrightSteps by Raising Successful Children">${mark("#fff", "#fff", "#fff")}${word("#fff", "rgba(255,255,255,.7)")}</svg>`;
+  `<text x="50" y="26" font-family="Bricolage Grotesque, Plus Jakarta Sans, Arial, sans-serif" font-weight="800" font-size="22" fill="${fill}">RSC</text><text x="51" y="38" font-family="Plus Jakarta Sans, Arial, sans-serif" font-weight="600" font-size="8" letter-spacing="0.6" fill="${sub}">RAISING SUCCESSFUL CHILDREN</text>`;
+const full = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 42" role="img" aria-label="Raising Successful Children (RSC)">${mark(C.sun, C.primary, C.coral)}${word(C.ink, "#5B5F7A")}</svg>`;
+const white = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 42" role="img" aria-label="Raising Successful Children (RSC)">${mark("#fff", "#fff", "#fff")}${word("#fff", "rgba(255,255,255,.7)")}</svg>`;
 
 mkdirSync("public/brand", { recursive: true });
 writeFileSync("public/brand/logo.svg", full);

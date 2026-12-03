@@ -46,7 +46,7 @@ export function SiteFooter() {
               Maths that clicks, at home. <span className="text-sun">One workbook or the whole year.</span>
             </p>
             <p className="mt-4 text-sm text-white/65">
-              {siteConfig.name} is the online academy from {siteConfig.parentBrand}. {siteConfig.pilotLine}.
+              {siteConfig.name} ({siteConfig.shortName}) online academy. {siteConfig.pilotLine}.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">

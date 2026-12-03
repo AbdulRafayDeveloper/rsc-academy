@@ -252,7 +252,7 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
 
   /* ---------------- Emails ---------------- */
   const emails: EmailMessage[] = [
-    { id: "em_1", template: "welcome", to: "sarah@demo.rsc-academy.test", subject: "Welcome to BrightSteps", trigger: "Account verified", sentAt: iso(-62), data: { name: "Sarah" } },
+    { id: "em_1", template: "welcome", to: "sarah@demo.rsc-academy.test", subject: "Welcome to Raising Successful Children", trigger: "Account verified", sentAt: iso(-62), data: { name: "Sarah" } },
     { id: "em_2", template: "payment_success", to: "sarah@demo.rsc-academy.test", subject: "Payment received: Monthly Plan", trigger: "checkout.session.completed", sentAt: iso(-58), data: { name: "Sarah", product: "Monthly Plan (2 children)", amount: "£29.98" } },
     { id: "em_4", template: "payment_failed", to: "late@demo.rsc-academy.test", subject: "Your payment didn't go through", trigger: "invoice.payment_failed", sentAt: iso(-3), data: { name: "James", amount: "£19.99", graceDays: "7" } },
     { id: "em_5", template: "refund", to: "emma@demo.rsc-academy.test", subject: "Your refund has been approved", trigger: "charge.refunded", sentAt: iso(-18), data: { name: "Emma", amount: "£14.99", product: "11+ Mock Test Pack" } },

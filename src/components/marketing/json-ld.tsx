@@ -27,7 +27,7 @@ export const organizationLd = {
   "@context": "https://schema.org",
   "@type": "EducationalOrganization",
   name: siteConfig.name,
-  alternateName: siteConfig.parentBrand,
+  alternateName: siteConfig.shortName,
   url: siteConfig.url,
   logo: new URL("/brand/logo.svg", siteConfig.url).toString(),
   areaServed: "GB",

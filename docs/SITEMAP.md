@@ -5,7 +5,7 @@ All public pages share the marketing layout (`src/app/(marketing)/layout.tsx`): 
 Rule: **no two adjacent sections share a layout concept.** Each section below names its concept.
 
 ## `/` Home
-Title: "BrightSteps by Raising Successful Children | Online Learning for Primary-Age Children". Primary CTA: See plans. Secondary: How it works.
+Title: "Raising Successful Children (RSC) | Online Learning for Primary-Age Children". Primary CTA: See plans. Secondary: How it works.
 
 | # | Section | Layout concept |
 |---|---|---|

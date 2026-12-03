@@ -1,5 +1,5 @@
 /* =====================================================================
-   BrightSteps — domain types (shared contract for every panel)
+   Raising Successful Children (RSC) — domain types (shared contract for every panel)
    All timestamps are ISO strings. All money is in pence (integer).
    ===================================================================== */
 

@@ -20,7 +20,7 @@ export default function PrivacyPage() {
           title: "Who we are",
           body: (
             <p>
-              {siteConfig.name} is provided by {siteConfig.parentBrand} (the data controller). Contact: {siteConfig.supportEmail} (placeholder).
+              {siteConfig.name} ({siteConfig.shortName}) is the data controller. Contact: {siteConfig.supportEmail} (placeholder).
               [Registered company details and ICO registration number to be added.]
             </p>
           ),

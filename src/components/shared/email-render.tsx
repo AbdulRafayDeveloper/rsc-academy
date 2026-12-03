@@ -171,7 +171,7 @@ export function EmailRender({ email }: { email: EmailMessage }) {
         </div>
         <footer className="border-t border-[#E4E3F0] px-7 py-5 text-[12px] leading-relaxed text-[#5B5F7A]">
           <p>
-            {siteConfig.name} by {siteConfig.parentBrand}. Questions? Reply to this email or contact {siteConfig.supportEmail}.
+            {siteConfig.name}. Questions? Reply to this email or contact {siteConfig.supportEmail}.
           </p>
           <p className="mt-2 font-semibold text-[#8A5200]">Demo email: not actually sent. Shown in the demo Email Outbox only.</p>
         </footer>

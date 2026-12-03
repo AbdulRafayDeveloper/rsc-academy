@@ -69,7 +69,7 @@ function StaffLoginInner() {
   return (
     <StaffAuthFrame
       title="Admin sign-in"
-      intro="For BrightSteps administrators. Sign in with your email and password."
+      intro="For Raising Successful Children administrators. Sign in with your email and password."
       aside={
         <>
           <p className="font-display text-3xl font-bold leading-tight">

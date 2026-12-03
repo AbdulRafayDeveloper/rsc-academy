@@ -15,7 +15,7 @@ export default function TermsPage() {
       version={siteConfig.policyVersions.terms}
       intro="These draft terms describe how the academy works for families. They are a starting structure only and must be reviewed by a qualified lawyer before launch."
       sections={[
-        { id: "about", title: "About these terms", body: <p>These terms apply when a parent or guardian creates an account and buys from {siteConfig.name}, provided by {siteConfig.parentBrand}. [Company details to be added.]</p> },
+        { id: "about", title: "About these terms", body: <p>These terms apply when a parent or guardian creates an account and buys from {siteConfig.name} ({siteConfig.shortName}). [Company details to be added.]</p> },
         {
           id: "accounts",
           title: "Accounts",

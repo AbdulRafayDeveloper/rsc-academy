@@ -1,6 +1,6 @@
 # Raising Successful Children Online Academy: clickable MVP prototype
 
-A clickable, front-end-only prototype of **BrightSteps by Raising Successful Children**, the product built in the Raising Successful Children Online Academy project. It is a private, paid online academy for KS2 maths (Years 3 to 5) and 11+ maths, for UK families.
+A clickable, front-end-only prototype of **Raising Successful Children (RSC)**, the product built in the Raising Successful Children Online Academy project. It is a private, paid online academy for KS2 maths (Years 3 to 5) and 11+ maths, for UK families.
 
 > **This is a demo.** There is no real backend, no real Stripe, no real email and no real video host. Data lives in your browser (`localStorage`), so you can sign in as any role and click through every journey. Every simulated payment, email and upload is labelled as a demo.
 

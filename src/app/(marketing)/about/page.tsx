@@ -9,7 +9,7 @@ import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
   title: "About Us: From UK Tutoring Centres to Learning at Home",
-  description: `${siteConfig.name} is the online maths academy from ${siteConfig.parentBrand}, a UK tutoring brand. Founder-led, teacher-approved KS2 and 11+ maths.`,
+  description: `${siteConfig.name} is an online maths academy from a UK tutoring brand. Founder-led, teacher-approved KS2 and 11+ maths.`,
   alternates: { canonical: "/about" },
 };
 

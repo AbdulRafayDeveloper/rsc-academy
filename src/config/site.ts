@@ -1,14 +1,14 @@
 /**
  * Every brand string lives here so the brand can be changed in one place.
- * Product brand: "BrightSteps by Raising Successful Children" (confirmed by Shola).
+ * Brand (for now, per the client): "Raising Successful Children", short form "RSC".
  * Project name (discovery and project materials): "Raising Successful Children Online Academy".
  */
 export const siteConfig = {
-  name: "BrightSteps",
-  shortName: "BrightSteps",
+  name: "Raising Successful Children",
+  shortName: "RSC",
   parentBrand: "Raising Successful Children",
   /** Full brand line for titles, logo and footers. */
-  fullName: "BrightSteps by Raising Successful Children",
+  fullName: "Raising Successful Children",
   projectName: "Raising Successful Children Online Academy",
   tagline: "Maths that clicks, at home.",
   description:
