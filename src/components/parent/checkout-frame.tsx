@@ -4,24 +4,24 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
 import { Logo } from "@/components/brand";
-import { PageSkeleton } from "@/components/ui";
+import { ErrorState, PageSkeleton } from "@/components/ui";
 import { AskAGrownUp } from "@/components/shared/access-denied";
-import { useHydrated, useSession } from "@/lib/hooks";
+import { useHydrated } from "@/lib/hooks";
+import { useFamilySession } from "@/lib/auth/hooks";
 
 /** Checkout shell: parents only, children never see prices (6.8). */
 export function CheckoutFrame({ children }: { children: React.ReactNode }) {
   const hydrated = useHydrated();
-  const session = useSession();
+  const family = useFamilySession();
   const router = useRouter();
   const pathname = usePathname();
+  const signedOut = !family.loading && family.status !== "error" && !family.session;
 
   React.useEffect(() => {
-    if (hydrated && (session.kind === "none" || session.kind === "staff")) {
-      router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
-    }
-  }, [hydrated, session.kind, router, pathname]);
+    if (signedOut) router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
+  }, [signedOut, router, pathname]);
 
-  if (hydrated && session.kind === "child") return <AskAGrownUp />;
+  if (family.session?.kind === "child") return <AskAGrownUp />;
 
   return (
     <div className="min-h-dvh bg-[#f7f6fb]">
@@ -36,7 +36,13 @@ export function CheckoutFrame({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main id="main" className="mx-auto max-w-6xl px-4 py-8 pb-28 sm:px-6 lg:py-12">
-        {!hydrated || session.kind !== "parent" ? <PageSkeleton /> : children}
+        {family.status === "error" ? (
+          <ErrorState error="We could not check your sign-in." onRetry={family.reload} />
+        ) : !hydrated || family.session?.kind !== "parent" ? (
+          <PageSkeleton />
+        ) : (
+          children
+        )}
       </main>
     </div>
   );

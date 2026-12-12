@@ -40,13 +40,6 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
           </Link>
         </div>
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">{children}</div>
-        <p className="mx-auto mt-10 max-w-md text-center text-xs text-slate">
-          Demo prototype: no real emails are sent. Find every message in the{" "}
-          <Link href="/demo/outbox" className="font-semibold text-primary underline-offset-2 hover:underline">
-            Email Outbox
-          </Link>
-          .
-        </p>
       </main>
     </div>
   );

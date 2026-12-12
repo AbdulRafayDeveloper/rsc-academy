@@ -5,7 +5,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { CreditCard, Minus, Plus, ShieldCheck, Info } from "lucide-react";
 import { AfterPilotBadge, Button, DemoTag, ErrorState, Field, Input, PageSkeleton } from "@/components/ui";
 import { DrawnTick } from "@/components/brand";
-import { VerifyGate, accessLabel, PRODUCT_TYPE_LABEL } from "@/components/parent/shared";
+import { accessLabel, PRODUCT_TYPE_LABEL } from "@/components/parent/shared";
 import { useService } from "@/lib/hooks";
 import { createCheckout, getProductForCheckout, payCheckout } from "@/lib/services/checkout";
 import { formatGBP, cn } from "@/lib/utils";
@@ -161,11 +161,7 @@ function Checkout() {
             <CreditCard className="size-5 text-primary" aria-hidden /> Pay with card
           </h2>
 
-          {!parent.verified ? (
-            <div className="mt-5">
-              <VerifyGate email={parent.email} />
-            </div>
-          ) : blockedByPlan ? (
+          {blockedByPlan ? (
             <div className="mt-5 text-ink">
               <p>
                 You already have the <strong>{activePlan?.product?.title}</strong>. To switch plans or add a child, use the Customer Portal.

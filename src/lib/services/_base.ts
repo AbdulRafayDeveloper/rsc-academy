@@ -1,11 +1,12 @@
 "use client";
 /**
- * Shared helpers for service functions. Every service is async with a small artificial
- * latency so loading states are real, and can later be swapped for fetch() calls.
+ * Shared helpers for the demo-store services that have not moved to the API yet.
+ * Identity comes from the real session (the API), not from the demo store.
  */
 import { sleep } from "@/lib/utils";
 import { getDB } from "@/lib/demo-db/store";
-import type { DemoDB, Session } from "@/types";
+import { getAdmin, getFamilySession } from "@/lib/auth/session-store";
+import type { DemoDB } from "@/types";
 
 export class ServiceError extends Error {
   constructor(
@@ -19,40 +20,36 @@ export class ServiceError extends Error {
 
 export const latency = (min = 150, max = 400) => sleep(min + Math.random() * (max - min));
 
-export const session = (): Session => getDB().session;
-
 export function requireParent(db: DemoDB = getDB()) {
-  const s = db.session;
-  if (s.kind !== "parent") throw new ServiceError("Please log in as a parent.", "unauthorised");
-  const parent = db.parents.find((p) => p.id === s.parentId);
+  const session = getFamilySession();
+  if (session?.kind !== "parent") throw new ServiceError("Please log in as a parent.", "unauthorised");
+  const parent = db.parents.find((p) => p.id === session.parent.id);
   if (!parent) throw new ServiceError("Account not found.", "unauthorised");
   return parent;
 }
 
 export function requireChild(db: DemoDB = getDB()) {
-  const s = db.session;
-  if (s.kind !== "child") throw new ServiceError("Please log in as a learner.", "unauthorised");
-  const child = db.children.find((c) => c.id === s.childId);
+  const session = getFamilySession();
+  if (session?.kind !== "child") throw new ServiceError("Please log in as a learner.", "unauthorised");
+  const child = db.children.find((c) => c.id === session.child.id);
   if (!child) throw new ServiceError("Profile not found.", "unauthorised");
   return child;
 }
 
-/** Phase 1: a single Admin role. Any signed-in staff account is an admin. */
-export function requireStaff(db: DemoDB = getDB()) {
-  const s = db.session;
-  if (s.kind !== "staff") throw new ServiceError("Please sign in as an admin.", "unauthorised");
-  const user = db.staff.find((u) => u.id === s.staffId);
-  if (!user) throw new ServiceError("Staff account not found.", "unauthorised");
-  return user;
+/** Phase 1: a single Admin role. */
+export function requireStaff() {
+  const admin = getAdmin();
+  if (!admin) throw new ServiceError("Please sign in as an admin.", "unauthorised");
+  return admin;
 }
 
-/** Parent OR the parent's own child, for reading a child's data (checklist #7). */
+/** Parent OR the parent's own child, for reading a child's data. Admins may read any child. */
 export function requireChildAccess(childId: string, db: DemoDB = getDB()) {
-  const s = db.session;
   const child = db.children.find((c) => c.id === childId);
   if (!child) throw new ServiceError("Not found.", "not_found");
-  if (s.kind === "child" && s.childId === childId) return child;
-  if (s.kind === "parent" && child.parentId === s.parentId) return child;
-  if (s.kind === "staff" && db.staff.some((x) => x.id === s.staffId)) return child; // admin
+  const session = getFamilySession();
+  if (session?.kind === "child" && session.child.id === childId) return child;
+  if (session?.kind === "parent" && child.parentId === session.parent.id) return child;
+  if (getAdmin()) return child;
   throw new ServiceError("You do not have access to this child's data.", "forbidden");
 }

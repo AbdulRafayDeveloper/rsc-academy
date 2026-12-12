@@ -17,7 +17,6 @@ import type {
   Question,
   QuestionType,
   QuestionVersion,
-  StaffUser,
   YearGroup,
 } from "@/types";
 import { getDB, mutateDB } from "@/lib/demo-db/store";
@@ -25,6 +24,8 @@ import { nowISO } from "@/lib/demo-db/clock";
 import { uid } from "@/lib/utils";
 import { latency, requireStaff, ServiceError } from "./_base";
 import { writeAudit } from "./audit";
+import { getAdmin } from "@/lib/auth/session-store";
+import type { AdminDto } from "@/services/admin/auth/auth.types";
 
 /* =====================================================================
    Validation
@@ -75,8 +76,14 @@ const toYear = (y: string): YearGroup | "11plus" => (y === "11plus" ? "11plus" :
    Helpers
    ===================================================================== */
 /** Phase 1: one Admin role does everything. */
-function me(): StaffUser {
+function me(): AdminDto {
   return requireStaff();
+}
+
+/** Phase 1 has a single admin, so every author is the signed-in admin or "Admin". */
+function authorName(authorId: string) {
+  const admin = getAdmin();
+  return admin && admin.id === authorId ? admin.name : "Admin";
 }
 
 export const latestVersion = (q: Question): QuestionVersion => q.versions.find((v) => v.version === q.currentVersion) ?? q.versions[q.versions.length - 1];
@@ -121,7 +128,7 @@ export async function listQuestions(): Promise<QuestionRow[]> {
       status: q.status,
       prompt: v.prompt,
       authorId: q.authorId,
-      authorName: db.staff.find((s) => s.id === q.authorId)?.name ?? "Unknown",
+      authorName: authorName(q.authorId),
       lastEditorId: v.editedBy,
       currentVersion: q.currentVersion,
       publishedVersion: q.publishedVersion,
@@ -538,7 +545,7 @@ export async function listAssessments() {
       questionCount: v.questionRefs.length,
       settings: v.settings,
       attempts: db.attempts.filter((t) => t.assessmentId === a.id).length,
-      authorName: db.staff.find((s) => s.id === a.authorId)?.name ?? "Unknown",
+      authorName: authorName(a.authorId),
     };
   });
 }

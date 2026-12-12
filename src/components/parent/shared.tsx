@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { MailWarning } from "lucide-react";
 import type { Child, Product, ProductType, SubscriptionStatus } from "@/types";
 import { Avatar } from "@/components/brand";
 import {
@@ -13,7 +12,6 @@ import {
   DialogContent,
   Checkbox,
 } from "@/components/ui";
-import { resendVerification } from "@/lib/services/auth";
 import { setAssignment } from "@/lib/services/parent";
 import { cn } from "@/lib/utils";
 
@@ -50,63 +48,6 @@ export function SubStatusBadge({ status }: { status: SubscriptionStatus }) {
   };
   const m = map[status];
   return <Badge tone={m.tone}>{m.label}</Badge>;
-}
-
-/** Unverified parents cannot buy (M2.1). */
-export function VerifyGate({
-  email,
-  compact,
-}: {
-  email: string;
-  compact?: boolean;
-}) {
-  const [busy, setBusy] = React.useState(false);
-  return (
-    <div
-      role="alert"
-      className={cn(
-        "flex flex-col gap-3 border-l-4 border-amber bg-amber-soft/70 px-5 py-4 sm:flex-row sm:items-center",
-        compact && "py-3",
-      )}
-    >
-      <MailWarning className="size-6 shrink-0 text-amber-text" aria-hidden />
-      <div className="flex-1">
-        <p className="font-semibold text-ink">Verify your email to buy</p>
-        <p className="text-sm text-slate">
-          We sent a link to <strong className="text-ink">{email}</strong>. For
-          your security, you can&apos;t buy until it&apos;s verified.
-        </p>
-      </div>
-      <div className="flex gap-2">
-        <Button
-          size="sm"
-          loading={busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              const url = await resendVerification();
-              toast.success("New verification link sent (demo)", {
-                action: {
-                  label: "Verify now",
-                  onClick: () => (window.location.href = url),
-                },
-                duration: 10000,
-              });
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          Resend link
-        </Button>
-        <Link href="/demo/outbox">
-          <Button size="sm" variant="outline">
-            Outbox
-          </Button>
-        </Link>
-      </div>
-    </div>
-  );
 }
 
 /** Assign a purchase to children, respecting the number of seats (M4.3). */

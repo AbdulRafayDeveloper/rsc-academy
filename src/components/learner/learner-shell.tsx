@@ -5,13 +5,13 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { BookOpen, FileText, LogOut, PencilLine, Sparkles, Star, Target } from "lucide-react";
 import { Avatar, Logo, Mascot } from "@/components/brand";
-import { Skeleton } from "@/components/ui";
-import { useHydrated, useSession } from "@/lib/hooks";
-import { useDemoStore } from "@/lib/demo-db/store";
-import { logout } from "@/lib/services/auth";
+import { ErrorState, Skeleton } from "@/components/ui";
+import { useHydrated } from "@/lib/hooks";
+import { useFamilySession } from "@/lib/auth/hooks";
+import { publicAuthService } from "@/services/public/auth/auth.service";
 import { learnerNav } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 
@@ -34,13 +34,18 @@ function isActive(pathname: string, href: string) {
 
 export function LearnerShell({ children }: { children: React.ReactNode }) {
   const hydrated = useHydrated();
-  const session = useSession();
+  const family = useFamilySession();
   const pathname = usePathname();
-  const router = useRouter();
-  const child = useDemoStore((s) => (s.db.session.kind === "child" ? s.db.children.find((c) => c.id === (s.db.session as { childId: string }).childId) : undefined));
   const immersive = pathname.startsWith("/learn/attempt");
 
-  if (!hydrated) {
+  if (family.status === "error") {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#f4f8ff] p-8 font-kid">
+        <ErrorState error="We could not check who is signed in." onRetry={family.reload} />
+      </div>
+    );
+  }
+  if (!hydrated || family.loading) {
     return (
       <div className="min-h-dvh bg-[#f4f8ff] p-8 font-kid">
         <Skeleton className="h-16 w-64" />
@@ -49,10 +54,11 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (session.kind !== "child" || !child) return <NotAChild kind={session.kind} />;
+  if (family.session?.kind !== "child") return <NotAChild kind={family.session?.kind ?? "none"} />;
+  const child = family.session.child;
 
   const doLogout = async () => {
-    await logout();
+    await publicAuthService.logout();
     window.location.assign("/kids");
   };
 

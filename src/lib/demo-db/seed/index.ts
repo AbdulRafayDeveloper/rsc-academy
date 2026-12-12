@@ -5,45 +5,35 @@
 import type {
   Attempt,
   AuditLogEntry,
-  Child,
   DemoDB,
   EmailMessage,
   Entitlement,
   LessonProgress,
-  LoginActivity,
   Order,
-  Parent,
   Payment,
   Product,
   Question,
   Receipt,
   Recommendation,
-  StaffUser,
   Subscription,
 } from "@/types";
-import { hashSecret } from "../hash";
 import { mulberry32 } from "@/lib/utils";
 import { markAttempt } from "@/lib/services/marking";
 import { buildContent } from "./content";
+import { ACCOUNT_IDS } from "./account-ids";
 
-export const SCHEMA_VERSION = 7; // v7: generated videos on two Year 5 Maths lessons
-export const DEMO_PASSWORD = "Demo@1234";
+export const SCHEMA_VERSION = 8; // v8: accounts moved to the API (auth phase)
 
 const DAY = 86_400_000;
-const ADMIN = "staff-admin";
+const ADMIN = ACCOUNT_IDS.admin;
+const ADMIN_NAME = "Daniel Okoro";
 
 export function buildSeed(nowMs = Date.now()): DemoDB {
   const iso = (offsetDays: number, hour = 0) => new Date(nowMs + offsetDays * DAY + hour * 3_600_000).toISOString();
-  const pw = hashSecret(DEMO_PASSWORD);
   const content = buildContent();
   const { courses, lessons, assessments, workbooks, topics } = content;
   const questions: Question[] = content.questions;
   const rand = mulberry32(42);
-
-  /* ---------------- Staff (Phase 1: a single Admin role) ---------------- */
-  const staff: StaffUser[] = [
-    { id: "staff-admin", name: "Daniel Okoro", email: "admin@demo.rsc-academy.test", passwordHash: pw, status: "active", lastLoginAt: iso(-1) },
-  ];
 
   /* ---------------- Products (demo prices) ---------------- */
   const allCourseIds = courses.map((c) => c.id);
@@ -77,23 +67,9 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
   ];
 
   /* ---------------- Parents ---------------- */
-  const consent = (d: number) => ({ termsVersion: "2026-11-draft", privacyVersion: "2026-11-draft", acceptedAt: iso(d), marketingOptIn: false });
   const card = { brand: "Visa", last4: "4242", expMonth: 8, expYear: 2029 };
-  const parents: Parent[] = [
-    { id: "p-sarah", name: "Sarah Khan", email: "sarah@demo.rsc-academy.test", passwordHash: pw, verified: true, createdAt: iso(-62), consent: consent(-62), familyCode: "FAM-7K2Q", stripeCustomerId: "cus_demo_sarah", card },
-    { id: "p-new", name: "Nadia Roberts", email: "new@demo.rsc-academy.test", passwordHash: pw, verified: true, createdAt: iso(-1), consent: consent(-1), familyCode: "FAM-3MPX", stripeCustomerId: "cus_demo_new" },
-    { id: "p-unverified", name: "Owen Price", email: "unverified@demo.rsc-academy.test", passwordHash: pw, verified: false, createdAt: iso(0, -3), consent: consent(0), familyCode: "FAM-9HVD", stripeCustomerId: "cus_demo_unverified" },
-    { id: "p-late", name: "James Wright", email: "late@demo.rsc-academy.test", passwordHash: pw, verified: true, createdAt: iso(-75), consent: consent(-75), familyCode: "FAM-4TRL", stripeCustomerId: "cus_demo_late", card: { brand: "Mastercard", last4: "0002", expMonth: 1, expYear: 2027 } },
-    { id: "p-emma", name: "Emma Davies", email: "emma@demo.rsc-academy.test", passwordHash: pw, verified: true, createdAt: iso(-40), consent: consent(-40), familyCode: "FAM-8BNC", stripeCustomerId: "cus_demo_emma", card: { brand: "Visa", last4: "1881", expMonth: 3, expYear: 2028 } },
-  ];
-
-  /* ---------------- Children ---------------- */
-  const children: Child[] = [
-    { id: "ch-ayaan", parentId: "p-sarah", nickname: "Ayaan", yearGroup: 5, avatarId: "fox", pinHash: hashSecret("1234"), failedPinAttempts: 0, createdAt: iso(-60), goal: "Preparing for the 11+" },
-    { id: "ch-zara", parentId: "p-sarah", nickname: "Zara", yearGroup: 3, avatarId: "panda", pinHash: hashSecret("5678"), failedPinAttempts: 0, createdAt: iso(-20) },
-    { id: "ch-leo", parentId: "p-late", nickname: "Leo", yearGroup: 4, avatarId: "lion", pinHash: hashSecret("1111"), failedPinAttempts: 0, createdAt: iso(-70) },
-    { id: "ch-mia", parentId: "p-emma", nickname: "Mia", yearGroup: 5, avatarId: "owl", pinHash: hashSecret("2222"), failedPinAttempts: 5, lockedAt: iso(-1), createdAt: iso(-39) },
-  ];
+  const P = ACCOUNT_IDS.parents;
+  const C = ACCOUNT_IDS.children;
 
   /* ---------------- Orders, payments, receipts, subscriptions ---------------- */
   const orders: Order[] = [];
@@ -128,42 +104,42 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
 
   // Sarah: monthly plan for 2 children, renewed twice
   {
-    const { order, product } = addPaid("p-sarah", "prod-monthly", 58, 1);
-    const sub: Subscription = { id: "sub_sarah", parentId: "p-sarah", productId: product.id, status: "active", seats: 2, currentPeriodStart: iso(-28), currentPeriodEnd: iso(2), createdAt: iso(-58) };
+    const { order, product } = addPaid(P.sarah, "prod-monthly", 58, 1);
+    const sub: Subscription = { id: "sub_sarah", parentId: P.sarah, productId: product.id, status: "active", seats: 2, currentPeriodStart: iso(-28), currentPeriodEnd: iso(2), createdAt: iso(-58) };
     subscriptions.push(sub);
     [-28].forEach((d) => {
       const payId = `pay_renew_sarah_${-d}`;
-      payments.push({ id: payId, subscriptionId: sub.id, parentId: "p-sarah", amountPence: order.amountPence, status: "succeeded", at: iso(d), cardBrand: "Visa", cardLast4: "4242" });
-      receipts.push({ id: `rcpt_${payId}`, number: `RCPT-2026-${(rcptNo++).toString().padStart(4, "0")}`, parentId: "p-sarah", paymentId: payId, description: "Monthly Plan renewal (2 children)", amountPence: order.amountPence, vatPence: vatOf(order.amountPence), issuedAt: iso(d) });
+      payments.push({ id: payId, subscriptionId: sub.id, parentId: P.sarah, amountPence: order.amountPence, status: "succeeded", at: iso(d), cardBrand: "Visa", cardLast4: "4242" });
+      receipts.push({ id: `rcpt_${payId}`, number: `RCPT-2026-${(rcptNo++).toString().padStart(4, "0")}`, parentId: P.sarah, paymentId: payId, description: "Monthly Plan renewal (2 children)", amountPence: order.amountPence, vatPence: vatOf(order.amountPence), issuedAt: iso(d) });
     });
-    entitlements.push({ id: "ent_sarah_plan", parentId: "p-sarah", productId: product.id, orderId: order.id, subscriptionId: sub.id, ...product.unlocks, seats: 2, assignedChildIds: ["ch-ayaan", "ch-zara"], startsAt: iso(-58), source: "subscription" });
+    entitlements.push({ id: "ent_sarah_plan", parentId: P.sarah, productId: product.id, orderId: order.id, subscriptionId: sub.id, ...product.unlocks, seats: 2, assignedChildIds: [C.ayaan, C.zara], startsAt: iso(-58), source: "subscription" });
   }
   // Sarah also bought a Year 5 fractions workbook earlier (lifetime)
   {
-    const { order, product } = addPaid("p-sarah", "prod-wb-y5-fractions", 61);
-    entitlements.push({ id: "ent_sarah_wb", parentId: "p-sarah", productId: product.id, orderId: order.id, ...product.unlocks, seats: 1, assignedChildIds: ["ch-ayaan"], startsAt: iso(-61), source: "purchase" });
+    const { order, product } = addPaid(P.sarah, "prod-wb-y5-fractions", 61);
+    entitlements.push({ id: "ent_sarah_wb", parentId: P.sarah, productId: product.id, orderId: order.id, ...product.unlocks, seats: 1, assignedChildIds: [C.ayaan], startsAt: iso(-61), source: "purchase" });
   }
   // James (late): monthly plan in grace period after failed payment
   {
-    const { order, product } = addPaid("p-late", "prod-monthly", 73, 0, { brand: "Mastercard", last4: "0002" } as typeof card);
-    const sub: Subscription = { id: "sub_late", parentId: "p-late", productId: product.id, status: "past_due_grace", seats: 1, currentPeriodStart: iso(-43), currentPeriodEnd: iso(-3), graceEndsAt: iso(4), createdAt: iso(-73) };
+    const { order, product } = addPaid(P.james, "prod-monthly", 73, 0, { brand: "Mastercard", last4: "0002" } as typeof card);
+    const sub: Subscription = { id: "sub_late", parentId: P.james, productId: product.id, status: "past_due_grace", seats: 1, currentPeriodStart: iso(-43), currentPeriodEnd: iso(-3), graceEndsAt: iso(4), createdAt: iso(-73) };
     subscriptions.push(sub);
-    payments.push({ id: "pay_late_failed", subscriptionId: sub.id, parentId: "p-late", amountPence: 1999, status: "failed", at: iso(-3), cardBrand: "Mastercard", cardLast4: "0002" });
-    entitlements.push({ id: "ent_late_plan", parentId: "p-late", productId: product.id, orderId: order.id, subscriptionId: sub.id, ...product.unlocks, seats: 1, assignedChildIds: ["ch-leo"], startsAt: iso(-73), source: "subscription" });
+    payments.push({ id: "pay_late_failed", subscriptionId: sub.id, parentId: P.james, amountPence: 1999, status: "failed", at: iso(-3), cardBrand: "Mastercard", cardLast4: "0002" });
+    entitlements.push({ id: "ent_late_plan", parentId: P.james, productId: product.id, orderId: order.id, subscriptionId: sub.id, ...product.unlocks, seats: 1, assignedChildIds: [C.leo], startsAt: iso(-73), source: "subscription" });
   }
   // Emma: bundle, then a refunded mock pack
   {
-    const { order, product } = addPaid("p-emma", "prod-bundle", 38, 0, { brand: "Visa", last4: "1881" } as typeof card);
-    entitlements.push({ id: "ent_emma_bundle", parentId: "p-emma", productId: product.id, orderId: order.id, ...product.unlocks, seats: 1, assignedChildIds: ["ch-mia"], startsAt: iso(-38), source: "purchase" });
-    const r = addPaid("p-emma", "prod-mock-pack", 20, 0, { brand: "Visa", last4: "1881" } as typeof card);
+    const { order, product } = addPaid(P.emma, "prod-bundle", 38, 0, { brand: "Visa", last4: "1881" } as typeof card);
+    entitlements.push({ id: "ent_emma_bundle", parentId: P.emma, productId: product.id, orderId: order.id, ...product.unlocks, seats: 1, assignedChildIds: [C.mia], startsAt: iso(-38), source: "purchase" });
+    const r = addPaid(P.emma, "prod-mock-pack", 20, 0, { brand: "Visa", last4: "1881" } as typeof card);
     r.order.status = "refunded";
     r.order.refundedAt = iso(-18);
     r.order.events.push({ at: iso(-18), type: "charge.refunded" }, { at: iso(-18), type: "access.revoked", note: "Refund approved: duplicate of bundle content" });
     payments.find((p) => p.orderId === r.order.id)!.status = "refunded";
-    entitlements.push({ id: "ent_emma_mock", parentId: "p-emma", productId: r.product.id, orderId: r.order.id, ...r.product.unlocks, seats: 1, assignedChildIds: ["ch-mia"], startsAt: iso(-20), source: "purchase", revokedAt: iso(-18), revokedReason: "Refunded" });
+    entitlements.push({ id: "ent_emma_mock", parentId: P.emma, productId: r.product.id, orderId: r.order.id, ...r.product.unlocks, seats: 1, assignedChildIds: [C.mia], startsAt: iso(-20), source: "purchase", revokedAt: iso(-18), revokedReason: "Refunded" });
   }
   // Manual grant example
-  entitlements.push({ id: "ent_manual_late", parentId: "p-late", productId: "prod-wb-y4-times-tables", courseIds: [], assessmentIds: [], workbookIds: ["wb-y4-times-tables"], seats: 1, assignedChildIds: ["ch-leo"], startsAt: iso(-10), source: "manual_grant", reason: "Goodwill: download link failed at centre event" });
+  entitlements.push({ id: "ent_manual_late", parentId: P.james, productId: "prod-wb-y4-times-tables", courseIds: [], assessmentIds: [], workbookIds: ["wb-y4-times-tables"], seats: 1, assignedChildIds: [C.leo], startsAt: iso(-10), source: "manual_grant", reason: "Goodwill: download link failed at centre event" });
 
   /* ---------------- Attempts (8 weeks of history) ---------------- */
   const attempts: Attempt[] = [];
@@ -202,30 +178,30 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
 
   // Ayaan: improving mock trend; Fractions stays weak
   const ayaanAcc = (week: number) => (topicId: string) => (topicId.includes("fractions") ? 0.35 + week * 0.02 : 0.55 + week * 0.05);
-  [56, 42, 28, 14].forEach((d, i) => simulate("ch-ayaan", i % 2 === 0 ? "a-mock-20" : "a-mock-45", d, ayaanAcc(i)));
-  simulate("ch-ayaan", "a-diag-y5", 59, ayaanAcc(0));
-  simulate("ch-ayaan", "a-quiz-y5-fractions-1", 9, () => 0.4);
-  const lastAyaan = simulate("ch-ayaan", "a-mock-20", 5, ayaanAcc(5));
-  simulate("ch-ayaan", "a-quiz-11plus-algebra-1", 3, () => 0.9);
+  [56, 42, 28, 14].forEach((d, i) => simulate(C.ayaan, i % 2 === 0 ? "a-mock-20" : "a-mock-45", d, ayaanAcc(i)));
+  simulate(C.ayaan, "a-diag-y5", 59, ayaanAcc(0));
+  simulate(C.ayaan, "a-quiz-y5-fractions-1", 9, () => 0.4);
+  const lastAyaan = simulate(C.ayaan, "a-mock-20", 5, ayaanAcc(5));
+  simulate(C.ayaan, "a-quiz-11plus-algebra-1", 3, () => 0.9);
   // Zara: early progress
-  simulate("ch-zara", "a-diag-y3", 18, (t) => (t.includes("multiply") ? 0.5 : 0.75));
-  simulate("ch-zara", "a-quiz-y3-place-value-1", 10, () => 0.9);
-  simulate("ch-zara", "a-quiz-y3-add-subtract-1", 4, () => 0.8);
+  simulate(C.zara, "a-diag-y3", 18, (t) => (t.includes("multiply") ? 0.5 : 0.75));
+  simulate(C.zara, "a-quiz-y3-place-value-1", 10, () => 0.9);
+  simulate(C.zara, "a-quiz-y3-add-subtract-1", 4, () => 0.8);
   // Leo & Mia
-  simulate("ch-leo", "a-diag-y4", 30, () => 0.65);
-  simulate("ch-mia", "a-mock-45", 12, () => 0.7);
+  simulate(C.leo, "a-diag-y4", 30, () => 0.65);
+  simulate(C.mia, "a-mock-45", 12, () => 0.7);
 
   // Recommendations from weak topics (Ayaan fractions)
   const weak = lastAyaan.topicBreakdown?.find((t) => t.topicId === "t-11plus-fractions");
   if (weak && weak.pct < 60) {
     const rule = content.revisionRules.find((r) => r.topicId === "t-11plus-fractions")!;
-    recommendations.push({ id: "rec_ayaan_frac", childId: "ch-ayaan", topicId: rule.topicId, ruleId: rule.id, ruleVersion: 1, fromAttemptId: lastAyaan.id, lessonIds: rule.versions[0].lessonIds, assessmentIds: rule.versions[0].assessmentIds, createdAt: lastAyaan.submittedAt! });
+    recommendations.push({ id: "rec_ayaan_frac", childId: C.ayaan, topicId: rule.topicId, ruleId: rule.id, ruleVersion: 1, fromAttemptId: lastAyaan.id, lessonIds: rule.versions[0].lessonIds, assessmentIds: rule.versions[0].assessmentIds, createdAt: lastAyaan.submittedAt! });
   }
   const zDiag = attempts.find((a) => a.id.startsWith("att_ch-zara_a-diag-y3"));
   const zWeak = zDiag?.topicBreakdown?.find((t) => t.pct < 60);
   if (zWeak) {
     const rule = content.revisionRules.find((r) => r.topicId === zWeak.topicId);
-    if (rule) recommendations.push({ id: "rec_zara_1", childId: "ch-zara", topicId: rule.topicId, ruleId: rule.id, ruleVersion: 1, fromAttemptId: zDiag!.id, lessonIds: rule.versions[0].lessonIds, assessmentIds: rule.versions[0].assessmentIds, createdAt: zDiag!.submittedAt! });
+    if (rule) recommendations.push({ id: "rec_zara_1", childId: C.zara, topicId: rule.topicId, ruleId: rule.id, ruleVersion: 1, fromAttemptId: zDiag!.id, lessonIds: rule.versions[0].lessonIds, assessmentIds: rule.versions[0].assessmentIds, createdAt: zDiag!.submittedAt! });
   }
 
   // Lesson progress
@@ -235,10 +211,10 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
       lessonProgress.push({ childId, lessonId: l.id, startedAt: iso(-startDaysAgo + i * 2), completedAt: done ? iso(-startDaysAgo + i * 2, 1) : undefined, positionSec: done ? 0 : 95 });
     });
   };
-  progressFor("ch-ayaan", "c-11plus", 11, 50);
-  progressFor("ch-ayaan", "c-y5", 5, 30);
-  progressFor("ch-zara", "c-y3", 6, 18);
-  progressFor("ch-leo", "c-y4", 4, 25);
+  progressFor(C.ayaan, "c-11plus", 11, 50);
+  progressFor(C.ayaan, "c-y5", 5, 30);
+  progressFor(C.zara, "c-y3", 6, 18);
+  progressFor(C.leo, "c-y4", 4, 25);
 
   /* ---------------- Content: a couple of admin drafts not yet published ---------------- */
   const mkQ = (id: string, topicId: string, prompt: string, answer: number, explanation: string): Question => ({
@@ -252,44 +228,42 @@ export function buildSeed(nowMs = Date.now()): DemoDB {
 
   /* ---------------- Emails ---------------- */
   const emails: EmailMessage[] = [
-    { id: "em_1", template: "welcome", to: "sarah@demo.rsc-academy.test", subject: "Welcome to Raising Successful Children", trigger: "Account verified", sentAt: iso(-62), data: { name: "Sarah" } },
-    { id: "em_2", template: "payment_success", to: "sarah@demo.rsc-academy.test", subject: "Payment received: Monthly Plan", trigger: "checkout.session.completed", sentAt: iso(-58), data: { name: "Sarah", product: "Monthly Plan (2 children)", amount: "£29.98" } },
-    { id: "em_4", template: "payment_failed", to: "late@demo.rsc-academy.test", subject: "Your payment didn't go through", trigger: "invoice.payment_failed", sentAt: iso(-3), data: { name: "James", amount: "£19.99", graceDays: "7" } },
-    { id: "em_5", template: "refund", to: "emma@demo.rsc-academy.test", subject: "Your refund has been approved", trigger: "charge.refunded", sentAt: iso(-18), data: { name: "Emma", amount: "£14.99", product: "11+ Mock Test Pack" } },
-    { id: "em_6", template: "verify_email", to: "unverified@demo.rsc-academy.test", subject: "Please confirm your email address", trigger: "Sign up", sentAt: iso(0, -3), data: { name: "Owen" }, actionUrl: "/verify-email?token=tok_unverified" },
-    { id: "em_7", template: "renewal_reminder", to: "sarah@demo.rsc-academy.test", subject: "Your plan renews soon", trigger: "3 days before renewal", sentAt: iso(-1), data: { name: "Sarah", date: iso(2), amount: "£29.98" } },
+    { id: "em_1", template: "welcome", to: "sarah@rsc-academy.test", subject: "Welcome to Raising Successful Children", trigger: "Account verified", sentAt: iso(-62), data: { name: "Sarah" } },
+    { id: "em_2", template: "payment_success", to: "sarah@rsc-academy.test", subject: "Payment received: Monthly Plan", trigger: "checkout.session.completed", sentAt: iso(-58), data: { name: "Sarah", product: "Monthly Plan (2 children)", amount: "£29.98" } },
+    { id: "em_4", template: "payment_failed", to: "james@rsc-academy.test", subject: "Your payment didn't go through", trigger: "invoice.payment_failed", sentAt: iso(-3), data: { name: "James", amount: "£19.99", graceDays: "7" } },
+    { id: "em_5", template: "refund", to: "emma@rsc-academy.test", subject: "Your refund has been approved", trigger: "charge.refunded", sentAt: iso(-18), data: { name: "Emma", amount: "£14.99", product: "11+ Mock Test Pack" } },
+    { id: "em_7", template: "renewal_reminder", to: "sarah@rsc-academy.test", subject: "Your plan renews soon", trigger: "3 days before renewal", sentAt: iso(-1), data: { name: "Sarah", date: iso(2), amount: "£29.98" } },
   ];
   /* ---------------- Activity & audit ---------------- */
-  const loginActivity: LoginActivity[] = [
-    { id: "la_1", childId: "ch-ayaan", parentId: "p-sarah", at: iso(-1, 16), outcome: "success", method: "who_is_learning" },
-    { id: "la_2", childId: "ch-zara", parentId: "p-sarah", at: iso(-1, 17), outcome: "success", method: "family_code" },
-    { id: "la_3", childId: "ch-zara", parentId: "p-sarah", at: iso(-4, 17), outcome: "wrong_pin", method: "family_code" },
-    { id: "la_4", childId: "ch-ayaan", parentId: "p-sarah", at: iso(-5, 16), outcome: "success", method: "who_is_learning" },
-    { id: "la_5", childId: "ch-mia", parentId: "p-emma", at: iso(-1), outcome: "locked", method: "family_code" },
-  ];
-  const audit = (d: number, actorId: string, action: string, record: string, detail?: string): AuditLogEntry => {
-    const s = staff.find((x) => x.id === actorId)!;
-    return { id: `al_${action}_${d}_${record}`.replace(/\s/g, ""), at: iso(d), actorId, actorName: s.name, actorRole: "Admin", action, record, detail };
-  };
+  const audit = (d: number, action: string, record: string, detail?: string): AuditLogEntry => ({
+    id: `al_${action}_${d}_${record}`.replace(/\s/g, ""),
+    at: iso(d),
+    actorId: ACCOUNT_IDS.admin,
+    actorName: ADMIN_NAME,
+    actorRole: "Admin",
+    action,
+    record,
+    detail,
+  });
   const auditLog: AuditLogEntry[] = [
-    audit(-20, ADMIN, "product.update", "Product prod-bundle", "Price £49.00 (demo)"),
-    audit(-10, ADMIN, "access.grant", "Parent James Wright", "Reason: Goodwill: download link failed at centre event"),
-    audit(-2, ADMIN, "content.create", "Question Q-9002"),
-    audit(-1, ADMIN, "backup.restore_test", "Backups", "Restore test passed"),
+    audit(-20, "product.update", "Product prod-bundle", "Price £49.00 (demo)"),
+    audit(-10, "access.grant", "Parent James Wright", "Reason: Goodwill: download link failed at centre event"),
+    audit(-2, "content.create", "Question Q-9002"),
+    audit(-1, "backup.restore_test", "Backups", "Restore test passed"),
   ];
 
   return {
     schemaVersion: SCHEMA_VERSION,
     clockOffsetMs: 0,
-    session: { kind: "none" },
-    parents, children, loginActivity, staff, products, orders, payments, receipts, subscriptions, entitlements,
+    // Accounts come from the API; see identity-bridge.ts.
+    parents: [],
+    children: [],
+    products, orders, payments, receipts, subscriptions, entitlements,
     webhookEvents: [],
     courses, strands: content.strands, topics, lessons, workbooks, lessonProgress, questions, assessments, attempts,
     revisionRules: content.revisionRules, recommendations, auditLog, emails,
-    dataRequests: [],
-    tokens: [{ token: "tok_unverified", kind: "verify", email: "unverified@demo.rsc-academy.test", expiresAt: iso(1) }],
     feedback: [],
-    settings: { vatRatePct: 20, gracePeriodDays: 7, pinLockoutCount: 5, defaultRevisionThreshold: 60, lastBackupAt: iso(0, -6), lastRestoreTestAt: iso(-1), lastRestoreTestResult: "passed" },
+    settings: { vatRatePct: 20, gracePeriodDays: 7, defaultRevisionThreshold: 60, lastBackupAt: iso(0, -6), lastRestoreTestAt: iso(-1), lastRestoreTestResult: "passed" },
   };
 }
 

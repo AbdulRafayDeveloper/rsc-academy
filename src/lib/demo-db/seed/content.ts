@@ -17,9 +17,10 @@ import type {
 } from "@/types";
 import { seedQuestions } from "./questions";
 import { Y5_MATHS } from "./y5-maths";
+import { ACCOUNT_IDS } from "./account-ids";
 
 export const SEED_EPOCH = "2026-09-01T09:00:00.000Z";
-const ADMIN = "staff-admin"; // Phase 1: all content belongs to the single admin
+const ADMIN = ACCOUNT_IDS.admin; // Phase 1: all content belongs to the single admin
 
 type CourseKey = "y3" | "y4" | "y5" | "11plus";
 
@@ -268,7 +269,7 @@ export function buildContent() {
         topicId: t.id,
         active: true,
         currentVersion: 1,
-        versions: [{ version: 1, thresholdPct: 60, lessonIds: lesson ? [lesson.id] : [], assessmentIds: [`a-rev-${t.id.slice(2)}`], editedBy: "staff-admin", editedAt: SEED_EPOCH }],
+        versions: [{ version: 1, thresholdPct: 60, lessonIds: lesson ? [lesson.id] : [], assessmentIds: [`a-rev-${t.id.slice(2)}`], editedBy: ADMIN, editedAt: SEED_EPOCH }],
       };
     });
 

@@ -8,17 +8,35 @@ import { Badge, Button, ErrorState, PageSkeleton, SectionTitle } from "@/compone
 import { ChildFormDialog, PinDialog } from "@/components/parent/child-dialogs";
 import { accessLabel } from "@/components/parent/shared";
 import { useService } from "@/lib/hooks";
-import { getChild } from "@/lib/services/parent";
+import { useApiData } from "@/lib/use-api";
+import { useSessionStore } from "@/lib/auth/session-store";
+import { getChildAssignments } from "@/lib/services/parent";
+import { childrenService } from "@/services/parent/children/children.service";
 import { formatDate, formatDateTime } from "@/lib/utils";
+
+const OUTCOME: Record<string, string> = {
+  success: "Logged in",
+  wrong_pin: "Wrong PIN",
+  locked: "Locked after 5 wrong PINs",
+  unlocked: "Unlocked",
+  pin_reset: "PIN changed",
+};
 
 export default function ChildDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { data, error, loading, reload } = useService(() => getChild(id), [id]);
+  const details = useApiData(() => childrenService.get(id), [id]);
+  const assignments = useService(() => getChildAssignments(id), [id]);
+  const loadFamily = useSessionStore((s) => s.loadFamily);
   const [edit, setEdit] = React.useState(false);
   const [pin, setPin] = React.useState(false);
-  if (loading) return <PageSkeleton />;
-  if (error || !data) return <ErrorState error={error ?? "Not found"} onRetry={reload} />;
-  const { child, assigned, activity } = data;
+  if (details.loading || assignments.loading) return <PageSkeleton />;
+  if (details.error || !details.data) return <ErrorState error={details.error ?? "Not found"} onRetry={details.reload} />;
+  const { child, activity } = details.data;
+  const assigned = assignments.data ?? [];
+  const refresh = () => {
+    details.reload();
+    loadFamily(true).catch(() => undefined);
+  };
 
   return (
     <div>
@@ -31,9 +49,9 @@ export default function ChildDetailPage() {
           <h1 className="font-display text-4xl font-bold text-ink">{child.nickname}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-slate">
             Year {child.yearGroup} · added {formatDate(child.createdAt)}
-            {child.lockedAt ? (
+            {child.locked ? (
               <Badge tone="warning">
-                <Lock className="size-3" aria-hidden /> Locked since {formatDateTime(child.lockedAt)}
+                <Lock className="size-3" aria-hidden /> Locked
               </Badge>
             ) : (
               <Badge tone="success">PIN set</Badge>
@@ -44,8 +62,8 @@ export default function ChildDetailPage() {
           <Button variant="outline" onClick={() => setEdit(true)}>
             <Pencil className="size-4" aria-hidden /> Edit
           </Button>
-          <Button variant={child.lockedAt ? "primary" : "outline"} onClick={() => setPin(true)}>
-            <KeyRound className="size-4" aria-hidden /> {child.lockedAt ? "Unlock" : "Reset PIN"}
+          <Button variant={child.locked ? "primary" : "outline"} onClick={() => setPin(true)}>
+            <KeyRound className="size-4" aria-hidden /> {child.locked ? "Unlock" : "Reset PIN"}
           </Button>
           <Link href={`/parent/progress/${child.id}`}>
             <Button>View progress</Button>
@@ -83,7 +101,7 @@ export default function ChildDetailPage() {
           <ul className="divide-y divide-line text-sm">
             {activity.map((a) => (
               <li key={a.id} className="flex justify-between py-2.5">
-                <span className="text-ink">{a.outcome.replace("_", " ")}</span>
+                <span className="text-ink">{OUTCOME[a.outcome] ?? a.outcome}</span>
                 <span className="text-slate tabular">{formatDateTime(a.at)}</span>
               </li>
             ))}
@@ -91,8 +109,8 @@ export default function ChildDetailPage() {
         )}
       </section>
 
-      <ChildFormDialog open={edit} onOpenChange={setEdit} child={child} />
-      <PinDialog open={pin} onOpenChange={setPin} child={child} />
+      <ChildFormDialog open={edit} onOpenChange={setEdit} child={child} onSaved={refresh} />
+      <PinDialog open={pin} onOpenChange={setPin} child={child} onSaved={refresh} />
     </div>
   );
 }

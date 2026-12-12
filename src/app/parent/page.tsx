@@ -115,7 +115,7 @@ export default function ParentDashboard() {
                         {k.child.goal ? ` · ${k.child.goal}` : ""}
                       </span>
                     </p>
-                    {k.child.lockedAt && (
+                    {k.child.locked && (
                       <Badge tone="warning" className="mt-1">
                         Profile locked: reset PIN
                       </Badge>

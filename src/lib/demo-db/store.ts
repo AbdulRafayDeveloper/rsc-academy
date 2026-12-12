@@ -51,7 +51,8 @@ export const useDemoStore = create<StoreState>()(
     {
       name: STORAGE_KEY,
       storage: createJSONStorage(() => safeStorage),
-      partialize: (s) => ({ db: s.db }),
+      // Account mirrors are refetched from the API on every load and never written to localStorage.
+      partialize: (s) => ({ db: { ...s.db, parents: [], children: [] } }),
       version: SCHEMA_VERSION,
       migrate: () => ({ db: buildSeed() }) as unknown as StoreState,
       // Rehydration runs synchronously inside create(), before useDemoStore exists: defer the flag.

@@ -20,7 +20,7 @@ export default function ParentDetailPage() {
 
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (loading || !data) return <PageSkeleton rows={8} />;
-  const { parent, children, orders, subscriptions, entitlements, loginActivity, products } = data;
+  const { parent, consent, card, children, orders, subscriptions, entitlements, activity: loginActivity, products } = data;
 
   return (
     <>
@@ -29,7 +29,7 @@ export default function ParentDetailPage() {
         title={parent.name}
         description={
           <span className="inline-flex flex-wrap items-center gap-2">
-            {parent.email} {parent.verified ? <Badge tone="success">✓ Verified</Badge> : <Badge tone="warning">Unverified</Badge>}
+            {parent.email}
           </span>
         }
         actions={
@@ -64,7 +64,7 @@ export default function ParentDetailPage() {
                         {c.goal ? ` · ${c.goal}` : ""}
                       </div>
                     </div>
-                    {c.lockedAt ? (
+                    {c.locked ? (
                       <Badge tone="warning">
                         <KeyRound className="size-3" aria-hidden /> PIN locked
                       </Badge>
@@ -135,9 +135,9 @@ export default function ParentDetailPage() {
               items={[
                 ["Joined", formatDate(parent.createdAt)],
                 ["Family code", <span key="fc" className="font-mono">{parent.familyCode}</span>],
-                ["Consent", `Terms ${parent.consent.termsVersion}, Privacy ${parent.consent.privacyVersion}`],
-                ["Consent time", formatDateTime(parent.consent.acceptedAt)],
-                ["Card", parent.card ? `${parent.card.brand} •••• ${parent.card.last4}` : "None"],
+                ["Consent", `Terms ${consent.termsVersion}, Privacy ${consent.privacyVersion}`],
+                ["Consent time", formatDateTime(consent.acceptedAt)],
+                ["Card", card ? `${card.brand} •••• ${card.last4}` : "None"],
               ]}
             />
           </section>

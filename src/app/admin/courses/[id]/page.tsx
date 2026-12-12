@@ -6,16 +6,14 @@ import { Rocket } from "lucide-react";
 import { Button, EmptyState, ErrorState, Figure, FigureRow, PageHeader, PageSkeleton } from "@/components/ui";
 import { CourseTree } from "@/components/content/course-tree";
 import { Breadcrumbs, StatusBadge, yearLabel } from "@/components/content/common";
-import { useService, useSession } from "@/lib/hooks";
-import { useDemoStore } from "@/lib/demo-db/store";
+import { useService } from "@/lib/hooks";
+import { useAdminSession } from "@/lib/auth/hooks";
 import { getCourseTree, publishContent } from "@/lib/services/content-workflow";
 
 export default function CourseDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data, error, loading, reload } = useService(getCourseTree);
-  const session = useSession();
-  const staff = useDemoStore((s) => s.db.staff);
-  const me = session.kind === "staff" ? staff.find((u) => u.id === session.staffId) : undefined;
+  const { admin: me } = useAdminSession();
   const canEdit = !!me;
   const [busy, setBusy] = React.useState(false);
 

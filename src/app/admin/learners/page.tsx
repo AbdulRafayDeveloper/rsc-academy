@@ -36,14 +36,14 @@ export default function LearnersPage() {
       {
         id: "pin",
         header: "PIN",
-        accessorFn: (r) => (r.lockedAt ? "locked" : "ok"),
+        accessorFn: (r) => (r.locked ? "locked" : "ok"),
         cell: ({ row }) =>
-          row.original.lockedAt ? (
+          row.original.locked ? (
             <Badge tone="warning">
               <KeyRound className="size-3" aria-hidden /> Locked
             </Badge>
           ) : (
-            <Badge tone="success">OK ({row.original.failedPinAttempts} wrong)</Badge>
+            <Badge tone="success">OK</Badge>
           ),
       },
       {
@@ -74,7 +74,7 @@ export default function LearnersPage() {
         onRowClick={setSel}
         filters={[
           { id: "year", label: "Year", options: [3, 4, 5, 6].map((y) => ({ value: String(y), label: `Year ${y}` })), value: (r) => String(r.yearGroup) },
-          { id: "pin", label: "PIN", options: [{ value: "locked", label: "Locked" }, { value: "ok", label: "OK" }], value: (r) => (r.lockedAt ? "locked" : "ok") },
+          { id: "pin", label: "PIN", options: [{ value: "locked", label: "Locked" }, { value: "ok", label: "OK" }], value: (r) => (r.locked ? "locked" : "ok") },
         ]}
         mobileRow={(r) => (
           <div className="flex w-full items-center gap-3">
@@ -85,7 +85,7 @@ export default function LearnersPage() {
                 Year {r.yearGroup} · {r.parentName}
               </div>
             </div>
-            {r.lockedAt && <Badge tone="warning">Locked</Badge>}
+            {r.locked && <Badge tone="warning">Locked</Badge>}
           </div>
         )}
       />
@@ -100,7 +100,7 @@ export default function LearnersPage() {
               <Link href={`/admin/parents/${sel.parentId}`}>
                 <Button variant="ghost">Open parent</Button>
               </Link>
-              {sel.lockedAt && (
+              {sel.locked && (
                 <Button onClick={() => setUnlock(sel)}>
                   <KeyRound className="size-4" aria-hidden /> Unlock PIN
                 </Button>
@@ -120,7 +120,7 @@ export default function LearnersPage() {
             </div>
             <DL
               items={[
-                ["PIN status", sel.lockedAt ? `Locked since ${formatDateTime(sel.lockedAt)}` : `OK (${sel.failedPinAttempts} recent wrong attempts)`],
+                ["PIN status", sel.locked ? "Locked after too many wrong PINs" : "OK"],
                 ["Last login", formatDateTime(sel.lastLoginAt)],
                 ["Profile created", formatDate(sel.createdAt)],
                 ["Quiz/mock attempts", String(sel.attempts)],
@@ -143,6 +143,7 @@ export default function LearnersPage() {
           await unlockLearner(unlock.id, reason);
           toast.success("Profile unlocked and logged");
           setSel(null);
+          reload();
         }}
       />
     </>

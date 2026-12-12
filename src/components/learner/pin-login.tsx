@@ -5,9 +5,10 @@
  */
 import * as React from "react";
 import { Delete, Lock, ArrowLeft } from "lucide-react";
+import { toast } from "sonner";
 import { Avatar, Mascot } from "@/components/brand";
 import { cn } from "@/lib/utils";
-import type { PinResult, PublicChild } from "@/lib/services/auth";
+import type { ChildLoginResult, PublicChildDto } from "@/services/public/auth/auth.types";
 
 const TILE_TINTS = ["bg-sky-soft", "bg-coral-soft", "bg-mint-soft", "bg-sun-soft", "bg-primary-soft"];
 const TILT = ["-rotate-2", "rotate-1", "-rotate-1", "rotate-2", "rotate-0"];
@@ -17,8 +18,8 @@ export function ProfilePicker({
   onPick,
   extra,
 }: {
-  profiles: PublicChild[];
-  onPick: (c: PublicChild) => void;
+  profiles: PublicChildDto[];
+  onPick: (c: PublicChildDto) => void;
   extra?: React.ReactNode;
 }) {
   return (
@@ -59,8 +60,8 @@ export function PinPad({
   onBack,
   onSuccess,
 }: {
-  child: PublicChild;
-  onSubmit: (pin: string) => Promise<PinResult>;
+  child: PublicChildDto;
+  onSubmit: (pin: string) => Promise<ChildLoginResult>;
   onBack: () => void;
   onSuccess: () => void;
 }) {
@@ -98,6 +99,10 @@ export function PinPad({
             ? "Oops, not quite. Have a think. You have 1 more try before we ask a grown-up."
             : `Oops, not quite! Try again. (${r.attemptsLeft} tries left)`,
         );
+      } catch (error) {
+        // Not a wrong PIN: the connection failed or there were too many tries from this device.
+        setPin("");
+        toast.error((error as Error).message);
       } finally {
         setBusy(false);
       }

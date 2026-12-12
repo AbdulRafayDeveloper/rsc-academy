@@ -6,14 +6,11 @@ import { nowISO } from "@/lib/demo-db/clock";
 import { uid } from "@/lib/utils";
 import { latency, ServiceError } from "./_base";
 import { toCsv } from "./reports";
+import { getAdmin, getFamilySession } from "@/lib/auth/session-store";
 
 function roleLabel() {
-  const db = getDB();
-  const s = db.session;
-  if (s.kind === "parent") return "parent";
-  if (s.kind === "child") return "child";
-  if (s.kind === "staff") return "admin";
-  return "visitor";
+  if (getAdmin()) return "admin";
+  return getFamilySession()?.kind ?? "visitor";
 }
 
 export async function submitFeedback(input: { page: string; rating: number; comment: string }) {

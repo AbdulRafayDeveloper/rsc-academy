@@ -3,16 +3,10 @@
  * Admin Console services. Phase 1 has a single Admin role: every call checks that an admin
  * is signed in and writes an audit entry for every change.
  */
-import type {
-  AuditLogEntry,
-  Child,
-  Entitlement,
-  Order,
-  Parent,
-  Product,
-  StaffUser,
-  Subscription,
-} from "@/types";
+import type { AuditLogEntry, Child, Entitlement, Order, Product, Subscription } from "@/types";
+import type { AdminDto } from "@/services/admin/auth/auth.types";
+import { adminAccountsService } from "@/services/admin/accounts/accounts.service";
+import { getAdmin } from "@/lib/auth/session-store";
 import { getDB, mutateDB } from "@/lib/demo-db/store";
 import { nowISO, nowMs } from "@/lib/demo-db/clock";
 import { formatGBP, uid } from "@/lib/utils";
@@ -27,9 +21,8 @@ export function requireAdmin() {
 }
 
 /** Current signed-in admin (for UI decisions). */
-export function currentStaff(): StaffUser | undefined {
-  const s = getDB().session;
-  return s.kind === "staff" ? getDB().staff.find((u) => u.id === s.staffId) : undefined;
+export function currentStaff(): AdminDto | null {
+  return getAdmin();
 }
 
 /* ======================================================================
@@ -221,16 +214,16 @@ export async function adminSetCancelAtPeriodEnd(subId: string, cancel: boolean, 
 /* ======================================================================
    Parents & learners
    ====================================================================== */
+/** Accounts come from the API; purchase figures still come from the demo store. */
 export async function listParents() {
-  await latency();
   requireAdmin();
+  const directory = await adminAccountsService.directory();
   const db = getDB();
   const now = nowMs();
-  return db.parents.map((p) => {
+  return directory.parents.map((p) => {
     const subs = db.subscriptions.filter((s) => s.parentId === p.id);
     return {
       ...p,
-      childCount: db.children.filter((c) => c.parentId === p.id).length,
       orderCount: db.orders.filter((o) => o.parentId === p.id).length,
       spentPence: db.orders.filter((o) => o.parentId === p.id && o.status === "paid").reduce((a, o) => a + o.amountPence, 0),
       subscriptionStatus: subs[0]?.status as Subscription["status"] | undefined,
@@ -240,15 +233,13 @@ export async function listParents() {
 }
 
 export async function getParentDetail(id: string) {
-  await latency();
   requireAdmin();
+  const account = await adminAccountsService.parent(id);
   const db = getDB();
-  const parent = db.parents.find((p) => p.id === id);
-  if (!parent) throw new ServiceError("Parent not found.", "not_found");
   const now = nowMs();
   return {
-    parent,
-    children: db.children.filter((c) => c.parentId === id),
+    ...account,
+    card: db.parents.find((p) => p.id === id)?.card,
     orders: db.orders.filter((o) => o.parentId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     subscriptions: db.subscriptions.filter((s) => s.parentId === id),
     entitlements: db.entitlements
@@ -258,7 +249,6 @@ export async function getParentDetail(id: string) {
         active: isEntitlementActive(db, e, now),
         productTitle: db.products.find((p) => p.id === e.productId)?.title ?? e.productId,
       })),
-    loginActivity: db.loginActivity.filter((l) => l.parentId === id).slice(0, 20),
     products: db.products.filter((p) => p.status === "live"),
   };
 }
@@ -309,37 +299,27 @@ export async function revokeAccess(entitlementId: string, reason: string) {
   });
 }
 
+/** Accounts come from the API; learning figures still come from the demo store. */
 export async function listLearners() {
-  await latency();
   requireAdmin();
+  const directory = await adminAccountsService.directory();
   const db = getDB();
   const now = nowMs();
-  return db.children.map((c) => {
+  return directory.learners.map((c) => {
     const ents = db.entitlements.filter((e) => e.assignedChildIds.includes(c.id) && isEntitlementActive(db, e, now));
-    const lastLogin = db.loginActivity.find((l) => l.childId === c.id && l.outcome === "success");
     return {
       ...c,
-      parentName: db.parents.find((p) => p.id === c.parentId)?.name ?? "Unknown",
       assigned: ents.map((e) => db.products.find((p) => p.id === e.productId)?.title ?? e.productId),
       attempts: db.attempts.filter((a) => a.childId === c.id).length,
       lessonsDone: db.lessonProgress.filter((l) => l.childId === c.id && l.completedAt).length,
-      lastLoginAt: lastLogin?.at,
     };
   });
 }
 
 export async function unlockLearner(childId: string, reason: string) {
-  await latency();
   requireAdmin();
-  if (reason.trim().length < 5) throw new ServiceError("A reason is required (at least 5 characters).");
-  mutateDB((db) => {
-    const c = db.children.find((x) => x.id === childId);
-    if (!c) throw new ServiceError("Learner not found.", "not_found");
-    c.lockedAt = undefined;
-    c.failedPinAttempts = 0;
-    db.loginActivity.unshift({ id: uid("la"), childId, parentId: c.parentId, at: nowISO(), outcome: "unlocked", method: "parent" });
-    writeAudit(db, "learner.unlock", `Learner ${c.nickname}`, `Reason: ${reason.trim()}`);
-  });
+  const child = await adminAccountsService.unlockLearner(childId, { reason });
+  mutateDB((db) => writeAudit(db, "learner.unlock", `Learner ${child.nickname}`, `Reason: ${reason.trim()}`));
 }
 
 /* ======================================================================
@@ -381,4 +361,3 @@ export function lookupNames() {
   };
 }
 
-export type { Parent };

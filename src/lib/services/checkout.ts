@@ -47,7 +47,7 @@ export async function getProductForCheckout(productIdOrSlug: string) {
   };
   return {
     product,
-    parent: { name: parent.name, email: parent.email, verified: parent.verified, card: parent.card },
+    parent: { name: parent.name, email: parent.email, card: parent.card },
     vatRatePct: db.settings.vatRatePct,
     activePlan: activePlan ? { ...activePlan, product: db.products.find((p) => p.id === activePlan.productId) } : undefined,
     childCount,
@@ -58,7 +58,6 @@ export async function getProductForCheckout(productIdOrSlug: string) {
 export async function createCheckout(productId: string, extraSeats = 0): Promise<{ sessionId: string; orderId: string }> {
   await latency();
   const parent = requireParent();
-  if (!parent.verified) throw new ServiceError("Please verify your email address before buying.", "forbidden");
   const product = getDB().products.find((p) => p.id === productId && p.status === "live");
   if (!product) throw new ServiceError("This product is not available.", "not_found");
   const seats = product.type === "plan" ? Math.max(0, Math.min(5, Math.floor(extraSeats))) : 0;
@@ -121,7 +120,6 @@ export async function payCheckout(
 ): Promise<{ ok: true; orderId: string } | { ok: false; orderId: string; message: string }> {
   await latency(700, 1100);
   const parent = requireParent();
-  if (!parent.verified) throw new ServiceError("Please verify your email address before buying.", "forbidden");
   const num = cardNumber.replace(/\D/g, "");
   if (num.length < 15) throw new ServiceError("Enter a full card number.", "invalid");
   if (!/^\d{2}\s?\/\s?\d{2}$/.test(expiry.trim())) throw new ServiceError("Enter expiry as MM / YY.", "invalid");

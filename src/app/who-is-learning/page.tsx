@@ -1,6 +1,6 @@
 "use client";
 /**
- * "Who's learning?" (M3.2 option 1, same device): parent is logged in → child taps avatar → PIN.
+ * "Who's learning?" on the parent's device: the parent is signed in → child taps their picture → PIN.
  */
 import * as React from "react";
 import Link from "next/link";
@@ -8,36 +8,44 @@ import { useRouter } from "next/navigation";
 import { LayoutDashboard, Plus } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { PinPad, ProfilePicker } from "@/components/learner/pin-login";
-import { PageSkeleton } from "@/components/ui";
-import { useHydrated, useSession } from "@/lib/hooks";
-import { useDemoStore } from "@/lib/demo-db/store";
-import { childPinLogin, childrenForFamily, type PublicChild } from "@/lib/services/auth";
+import { ErrorState, PageSkeleton } from "@/components/ui";
+import { useFamilySession } from "@/lib/auth/hooks";
+import { publicAuthService } from "@/services/public/auth/auth.service";
+import type { PublicChildDto } from "@/services/public/auth/auth.types";
 
 export default function WhoIsLearningPage() {
-  const hydrated = useHydrated();
-  const session = useSession();
+  const family = useFamilySession();
   const router = useRouter();
-  const allChildren = useDemoStore((s) => s.db.children);
-  const [picked, setPicked] = React.useState<PublicChild | null>(null);
-
-  const parentId = session.kind === "parent" ? session.parentId : session.kind === "child" ? session.parentId : null;
+  const [picked, setPicked] = React.useState<PublicChildDto | null>(null);
+  const session = family.session;
 
   React.useEffect(() => {
-    if (!hydrated) return;
-    if (session.kind === "none" || session.kind === "staff") router.replace("/login?next=/who-is-learning");
-  }, [hydrated, session.kind, router]);
+    if (family.loading || family.status === "error") return;
+    if (!session) router.replace("/login?next=/who-is-learning");
+    else if (session.kind === "child") router.replace("/learn");
+  }, [family.loading, family.status, session, router]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const profiles = React.useMemo(() => (parentId && hydrated ? childrenForFamily(parentId) : []), [parentId, hydrated, allChildren]);
-  const current = picked ? (profiles.find((p) => p.id === picked.id) ?? picked) : null;
-
-  if (!hydrated || !parentId) {
+  if (family.status === "error") {
+    return (
+      <main id="main" className="flex min-h-dvh items-center justify-center bg-ink p-10">
+        <ErrorState error="We could not check who is signed in." onRetry={family.reload} />
+      </main>
+    );
+  }
+  if (session?.kind !== "parent") {
     return (
       <main id="main" className="min-h-dvh bg-ink p-10">
         <PageSkeleton />
       </main>
     );
   }
+
+  const profiles: PublicChildDto[] = session.children.map(({ id, nickname, avatarId, yearGroup, locked }) => ({ id, nickname, avatarId, yearGroup, locked }));
+
+  const backToProfiles = () => {
+    setPicked(null);
+    family.reload(); // refresh lock state after wrong PINs
+  };
 
   return (
     <main id="main" className="relative flex min-h-dvh flex-col overflow-hidden bg-ink font-kid text-white">
@@ -50,13 +58,13 @@ export default function WhoIsLearningPage() {
       </header>
 
       <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-5 py-10 text-center">
-        {current ? (
+        {picked ? (
           <div className="w-full rounded-[2.5rem] bg-[#f4f8ff] px-4 py-8 text-ink sm:max-w-lg sm:px-10">
             <PinPad
-              key={current.id}
-              child={current}
-              onBack={() => setPicked(null)}
-              onSubmit={(pin) => childPinLogin(current.id, pin, "who_is_learning")}
+              key={picked.id}
+              child={picked}
+              onBack={backToProfiles}
+              onSubmit={(pin) => publicAuthService.childLogin({ childId: picked.id, pin })}
               onSuccess={() => window.location.assign("/learn")}
             />
           </div>
@@ -70,7 +78,7 @@ export default function WhoIsLearningPage() {
                 onPick={setPicked}
                 extra={
                   <li>
-                    <Link href="/parent/children" className="group flex w-32 flex-col items-center gap-3 rounded-[2rem] p-2 sm:w-40">
+                    <Link href="/parent/children?add=1" className="group flex w-32 flex-col items-center gap-3 rounded-[2rem] p-2 sm:w-40">
                       <span className="grid size-28 place-items-center rounded-full border-[3px] border-dashed border-white/40 text-white/70 transition-colors group-hover:border-white group-hover:text-white sm:size-36">
                         <Plus className="size-12" aria-hidden />
                       </span>

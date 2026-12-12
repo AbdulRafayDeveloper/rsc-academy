@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: [
         "/parent", "/learn", "/admin", "/checkout", "/demo", "/design-system",
-        "/login", "/signup", "/verify-email", "/forgot-password", "/reset-password",
+        "/login", "/signup",
         "/kids", "/who-is-learning", "/staff",
       ],
     },

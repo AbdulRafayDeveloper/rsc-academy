@@ -1,6 +1,6 @@
 /**
- * Synchronous SHA-256 (demo only) so PINs and passwords are never stored in plain text,
- * even in localStorage. Real backend will use argon2/bcrypt server-side.
+ * Synchronous SHA-256, used by the demo workbook download links (library.ts).
+ * Not for passwords or PINs: those are hashed with bcrypt on the server.
  */
 const K = new Uint32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -49,7 +49,3 @@ export function sha256(message: string): string {
   }
   return Array.from(H, (x) => x.toString(16).padStart(8, "0")).join("");
 }
-
-const SALT = "rsc-demo-salt::";
-export const hashSecret = (secret: string) => sha256(SALT + secret);
-export const verifySecret = (secret: string, hash: string) => hashSecret(secret) === hash;

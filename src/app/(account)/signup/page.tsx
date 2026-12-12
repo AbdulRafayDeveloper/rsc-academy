@@ -1,86 +1,43 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { useRouter } from "next/navigation";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
-import { MailCheck } from "lucide-react";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Checkbox, Field, Input } from "@/components/ui";
 import { DrawnArrow } from "@/components/brand";
 import { PasswordStrength } from "@/components/parent/password-strength";
-import { parentSignUp } from "@/lib/services/auth";
-import { siteConfig } from "@/config/site";
-
-const schema = z.object({
-  name: z.string().trim().min(2, "Enter your name"),
-  email: z.string().trim().email("Enter a valid email address"),
-  password: z
-    .string()
-    .min(8, "Use at least 8 characters")
-    .regex(/[A-Za-z]/, "Include at least one letter")
-    .regex(/\d/, "Include at least one number"),
-  terms: z.literal(true, { error: "You need to accept the Terms and Privacy Notice" }),
-  adult: z.literal(true, { error: "Please confirm you are a parent or guardian aged 18 or over" }),
-  marketing: z.boolean().optional(),
-});
-type FormValues = z.input<typeof schema>;
+import { signupSchema, type SignupFormValues, type SignupRequest } from "@/forms/public/signup.form";
+import { publicAuthService } from "@/services/public/auth/auth.service";
+import { ApiError } from "@/services/http";
+import { showFormError } from "@/lib/form-errors";
+import { POLICY_VERSIONS } from "@/config/accounts";
 
 export default function SignupPage() {
-  const [done, setDone] = React.useState<{ email: string; verifyUrl: string } | null>(null);
-  const [serverError, setServerError] = React.useState<string>();
+  const router = useRouter();
   const {
     register,
     handleSubmit,
-    watch,
+    setError,
+    control,
     formState: { errors, isSubmitting },
-  } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { marketing: false } });
-  const password = watch("password") ?? "";
+  } = useForm<SignupFormValues, unknown, SignupRequest>({ resolver: zodResolver(signupSchema), mode: "onSubmit", reValidateMode: "onChange", defaultValues: { marketing: false } });
+  const password = useWatch({ control, name: "password" }) ?? "";
 
-  const onSubmit = async (v: FormValues) => {
-    setServerError(undefined);
+  const onSubmit = async (values: SignupRequest) => {
     try {
-      const res = await parentSignUp({ name: v.name, email: v.email, password: v.password, marketingOptIn: !!v.marketing });
-      setDone({ email: v.email, verifyUrl: res.verifyUrl });
-      toast.success("Verification email sent (demo)", {
-        description: "Open the Email Outbox or use the link below.",
-        action: { label: "Verify now", onClick: () => (window.location.href = res.verifyUrl) },
-        duration: 10000,
-      });
+      await publicAuthService.signup(values);
+      window.location.assign("/parent/children?add=1");
     } catch (e) {
-      setServerError((e as Error).message);
+      if (e instanceof ApiError && e.code === "email_taken") {
+        setError("email", { type: "server", message: "This email already has an account." });
+        toast.error(e.message, { action: { label: "Log in", onClick: () => router.push("/login") } });
+        return;
+      }
+      showFormError(e, setError);
     }
   };
-
-  if (done) {
-    return (
-      <div>
-        <MailCheck className="size-12 text-primary" aria-hidden />
-        <h1 className="mt-4 font-display text-4xl font-bold tracking-tight text-ink">Check your inbox</h1>
-        <p className="mt-3 text-lg text-slate">
-          We&apos;ve sent a verification link to <strong className="text-ink">{done.email}</strong>. You need to verify before you can buy.
-        </p>
-        <div className="relative mt-8 border-l-4 border-sun bg-sun-soft/60 px-5 py-4">
-          <p className="text-sm font-semibold text-amber-text">Demo: no real email was sent</p>
-          <p className="mt-1 text-sm text-ink">The email is waiting in the demo Email Outbox. You can also verify straight away.</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Link href={done.verifyUrl}>
-              <Button>Verify my email</Button>
-            </Link>
-            <Link href="/demo/outbox">
-              <Button variant="outline">Open Email Outbox</Button>
-            </Link>
-          </div>
-        </div>
-        <p className="mt-6 text-sm text-slate">
-          Already verified?{" "}
-          <Link href="/parent" className="font-semibold text-primary hover:underline">
-            Go to your dashboard
-          </Link>
-        </p>
-      </div>
-    );
-  }
 
   return (
     <div>
@@ -115,7 +72,7 @@ export default function SignupPage() {
               <Link href="/privacy" target="_blank" className="font-semibold text-primary underline">
                 Privacy Notice
               </Link>{" "}
-              <span className="text-slate">(version {siteConfig.policyVersions.privacy})</span>.
+              <span className="text-slate">(version {POLICY_VERSIONS.privacy})</span>.
             </span>
           </label>
           {errors.terms && (
@@ -139,16 +96,6 @@ export default function SignupPage() {
           <p className="text-xs text-slate">We record the date, time and policy version you agree to. You can see it in Account Settings.</p>
         </fieldset>
 
-        {serverError && (
-          <p role="alert" className="border-l-4 border-danger bg-danger-soft px-4 py-3 text-sm text-danger">
-            {serverError}{" "}
-            {serverError.includes("already exists") && (
-              <Link href="/login" className="font-semibold underline">
-                Log in
-              </Link>
-            )}
-          </p>
-        )}
         <Button type="submit" size="lg" loading={isSubmitting}>
           Create account
         </Button>

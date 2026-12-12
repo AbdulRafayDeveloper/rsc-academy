@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "seed:assets": "node scripts/seed-assets.mjs && node scripts/brand-icons.mjs",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "db:seed": "tsx --env-file=.env.local --conditions=react-server scripts/seed.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.2",
@@ -24,10 +25,14 @@
     "@radix-ui/react-tabs": "^1.2.1",
     "@radix-ui/react-tooltip": "^1.4.1",
     "@tanstack/react-table": "^9.3.1",
+    "axios": "^1.22.0",
+    "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
+    "jose": "^6.3.1",
     "lucide-react": "^1.68.0",
+    "mongoose": "^9.13.4",
     "motion": "^14.9.1",
     "next": "16.4.5",
     "papaparse": "^5.7.0",
@@ -35,6 +40,7 @@
     "react-dom": "19.3.0",
     "react-hook-form": "^7.91.0",
     "recharts": "^3.10.1",
+    "server-only": "^0.0.1",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.0",
     "zod": "^4.6.7",
@@ -48,8 +54,10 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.5",
+    "mongodb-memory-server": "^12.0.0",
     "prettier": "^3.9.10",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.0"
   }

@@ -6,16 +6,14 @@ import { FolderPlus } from "lucide-react";
 import { Button, Dialog, DialogContent, ErrorState, Field, Input, NativeSelect, PageHeader, PageSkeleton, Textarea } from "@/components/ui";
 import { CourseTree } from "@/components/content/course-tree";
 import { StatusBadge, yearLabel } from "@/components/content/common";
-import { useService, useSession } from "@/lib/hooks";
-import { useDemoStore } from "@/lib/demo-db/store";
+import { useService } from "@/lib/hooks";
+import { useAdminSession } from "@/lib/auth/hooks";
 import { createCourse, getCourseTree } from "@/lib/services/content-workflow";
 import { cn } from "@/lib/utils";
 
 export default function CoursesPage() {
   const { data, error, loading, reload } = useService(getCourseTree);
-  const session = useSession();
-  const staff = useDemoStore((s) => s.db.staff);
-  const me = session.kind === "staff" ? staff.find((u) => u.id === session.staffId) : undefined;
+  const { admin: me } = useAdminSession();
   const canEdit = !!me;
   const [active, setActive] = React.useState<string | null>(null);
   const [newOpen, setNewOpen] = React.useState(false);

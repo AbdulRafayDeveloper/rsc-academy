@@ -1,45 +1,29 @@
 "use client";
 /**
- * Floating demo toolbar (6.4): role switch, Email Outbox, demo clock, connection drop,
- * reset demo data, link to /demo. Only rendered when NEXT_PUBLIC_DEMO_MODE=true.
+ * Floating demo toolbar for the modules still on demo data: Email Outbox, demo clock,
+ * connection drop, reset demo data, link to /demo. Only rendered when NEXT_PUBLIC_DEMO_MODE=true.
+ * Sign-in is real (the API); there is no role switching here.
  */
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { Clock, FlaskConical, Mail, RotateCcw, WifiOff, Wifi, X, BookOpenCheck, UserRound } from "lucide-react";
+import { Clock, FlaskConical, Mail, RotateCcw, WifiOff, Wifi, X, BookOpenCheck } from "lucide-react";
 import { useDemoStore } from "@/lib/demo-db/store";
 import { advanceClock, DAY_MS } from "@/lib/demo-db/clock";
 import { useHydrated, useNow } from "@/lib/hooks";
-import { demoSignIn, type DemoTarget, syncSessionCookie } from "@/lib/services/auth";
 import { runScheduledJobs } from "@/lib/services/scheduler";
 import { cn, formatDateTime } from "@/lib/utils";
-
-export const DEMO_ACCOUNTS: { label: string; hint: string; target: DemoTarget; home: string }[] = [
-  { label: "Parent: Sarah (rich data)", hint: "Monthly plan, 2 children", target: { kind: "parent", email: "sarah@demo.rsc-academy.test" }, home: "/parent" },
-  { label: "Parent: Nadia (new)", hint: "No purchases yet", target: { kind: "parent", email: "new@demo.rsc-academy.test" }, home: "/parent" },
-  { label: "Parent: Owen (unverified)", hint: "Verify-email gate", target: { kind: "parent", email: "unverified@demo.rsc-academy.test" }, home: "/parent" },
-  { label: "Parent: James (failed payment)", hint: "Grace period", target: { kind: "parent", email: "late@demo.rsc-academy.test" }, home: "/parent/billing" },
-  { label: "Child: Ayaan (Year 5, 11+)", hint: "PIN 1234", target: { kind: "child", childId: "ch-ayaan" }, home: "/learn" },
-  { label: "Child: Zara (Year 3)", hint: "PIN 5678", target: { kind: "child", childId: "ch-zara" }, home: "/learn" },
-  { label: "Admin: Daniel", hint: "Content, accounts, subscriptions", target: { kind: "staff", email: "admin@demo.rsc-academy.test" }, home: "/admin" },
-];
 
 export function DemoToolbar() {
   const hydrated = useHydrated();
   const [open, setOpen] = React.useState(false);
-  const router = useRouter();
   const pathname = usePathname();
   const reset = useDemoStore((s) => s.reset);
   const dropped = useDemoStore((s) => s.connectionDropped);
   const setDropped = useDemoStore((s) => s.setConnectionDropped);
   const offset = useDemoStore((s) => s.db.clockOffsetMs);
-  const session = useDemoStore((s) => s.db.session);
   const now = useNow(30_000);
-
-  React.useEffect(() => {
-    if (hydrated) syncSessionCookie();
-  }, [hydrated, session]);
 
   if (!hydrated) return null;
   // Keep the toolbar out of the way inside timed tests on small screens
@@ -50,9 +34,6 @@ export function DemoToolbar() {
     const notes = await runScheduledJobs();
     toast.success(`Demo clock moved forward ${label}`, { description: notes.length ? notes.join(" · ") : "No scheduled events were due." });
   };
-
-  const roleLabel =
-    session.kind === "none" ? "Signed out" : session.kind === "staff" ? "Staff" : session.kind === "child" ? "Child" : "Parent";
 
   return (
     <div
@@ -70,7 +51,6 @@ export function DemoToolbar() {
         >
           <FlaskConical className="size-4 text-sun" aria-hidden />
           Demo
-          <span className="hidden text-white/60 sm:inline">· {roleLabel}</span>
           {offset > 0 && <Clock className="size-3.5 text-sun" aria-label="Clock advanced" />}
           {dropped && <WifiOff className="size-3.5 text-coral" aria-label="Connection dropped" />}
         </button>
@@ -89,33 +69,7 @@ export function DemoToolbar() {
               <X className="size-4" />
             </button>
           </div>
-          <p className="mb-3 text-xs text-white/60">Clickable prototype. No real payments, emails or uploads.</p>
-
-          <label htmlFor="demo-role" className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-white/60">
-            <UserRound className="size-3.5" aria-hidden /> Switch role
-          </label>
-          <select
-            id="demo-role"
-            className="mb-3 h-10 w-full rounded-lg bg-white/10 px-2 text-white [&>option]:text-ink"
-            defaultValue=""
-            onChange={async (e) => {
-              const acc = DEMO_ACCOUNTS[Number(e.target.value)];
-              if (!acc) return;
-              await demoSignIn(acc.target);
-              toast.success(`Signed in as ${acc.label}`);
-              window.location.assign(acc.home);
-              e.target.value = "";
-            }}
-          >
-            <option value="" disabled>
-              Current: {roleLabel}
-            </option>
-            {DEMO_ACCOUNTS.map((a, i) => (
-              <option key={a.label} value={i}>
-                {a.label}
-              </option>
-            ))}
-          </select>
+          <p className="mb-3 text-xs text-white/60">Accounts and sign-in are real. Payments, emails and learning data are still demo data.</p>
 
           <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-white/60">
             <Clock className="size-3.5" aria-hidden /> Demo clock
@@ -144,7 +98,7 @@ export function DemoToolbar() {
             </Link>
             <ToolbarBtn
               onClick={() => {
-                if (!confirm("Reset all demo data? This signs everyone out and restores the original demo.")) return;
+                if (!confirm("Reset all demo data? Purchases, progress and content return to the original demo. Accounts are not affected.")) return;
                 reset();
                 toast.success("Demo data reset");
                 window.location.assign("/demo");

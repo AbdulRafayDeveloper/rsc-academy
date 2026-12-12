@@ -1,12 +1,12 @@
 "use client";
 /**
  * React hooks for reading demo data. Components call services; services read the store.
+ * Who is signed in comes from src/lib/auth/hooks.ts, not from here.
  * `useService` re-runs the loader whenever the demo db changes (so every panel stays in sync).
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useDemoStore } from "@/lib/demo-db/store";
 import { nowMs } from "@/lib/demo-db/clock";
-import type { Session } from "@/types";
 
 /** True once localStorage has been read. Render skeletons until then (avoids hydration mismatch). */
 export function useHydrated(): boolean {
@@ -15,10 +15,6 @@ export function useHydrated(): boolean {
     () => useDemoStore.persist.hasHydrated(),
     () => false,
   );
-}
-
-export function useSession(): Session {
-  return useDemoStore((s) => s.db.session);
 }
 
 /** Demo-clock "now" that ticks every `intervalMs` and jumps when the clock is advanced. */

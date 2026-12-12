@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import type { LegacyColumnDef as ColumnDef } from "@tanstack/react-table/legacy";
 import { useService } from "@/lib/hooks";
 import { listParents } from "@/lib/services/admin";
-import { Badge, ErrorState, PageHeader, PageSkeleton } from "@/components/ui";
+import { ErrorState, PageHeader, PageSkeleton } from "@/components/ui";
 import { DataTable } from "@/components/admin/data-table";
 import { SubStatusBadge } from "@/components/admin/common";
 import { formatDate, formatGBP } from "@/lib/utils";
@@ -27,7 +27,6 @@ export default function ParentsPage() {
           </div>
         ),
       },
-      { accessorKey: "verified", header: "Email", cell: ({ row }) => (row.original.verified ? <Badge tone="success">✓ Verified</Badge> : <Badge tone="warning">Unverified</Badge>) },
       { accessorKey: "childCount", header: "Children", cell: ({ row }) => <span className="tabular">{row.original.childCount}</span> },
       { id: "sub", header: "Plan", accessorFn: (r) => r.subscriptionStatus ?? "", cell: ({ row }) => (row.original.subscriptionStatus ? <SubStatusBadge status={row.original.subscriptionStatus} /> : <span className="text-slate">No plan</span>) },
       { accessorKey: "activeEntitlements", header: "Active access", cell: ({ row }) => <span className="tabular">{row.original.activeEntitlements}</span> },
@@ -53,7 +52,6 @@ export default function ParentsPage() {
         onRowClick={(r) => router.push(`/admin/parents/${r.id}`)}
         initialSort={[{ id: "createdAt", desc: true }]}
         filters={[
-          { id: "verified", label: "Email", options: [{ value: "yes", label: "Verified" }, { value: "no", label: "Unverified" }], value: (r) => (r.verified ? "yes" : "no") },
           {
             id: "plan",
             label: "Plan",
@@ -76,7 +74,6 @@ export default function ParentsPage() {
             </div>
             <div className="text-right text-sm">
               <div>{r.childCount} child{r.childCount === 1 ? "" : "ren"}</div>
-              {!r.verified && <Badge tone="warning">Unverified</Badge>}
             </div>
           </div>
         )}

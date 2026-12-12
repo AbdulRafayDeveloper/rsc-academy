@@ -7,6 +7,7 @@ import type { Course, Lesson, Strand, Topic, Workbook } from "@/types";
 import { getDB, mutateDB } from "@/lib/demo-db/store";
 import { nowISO, nowMs } from "@/lib/demo-db/clock";
 import { sha256 } from "@/lib/demo-db/hash";
+import { getFamilySession } from "@/lib/auth/session-store";
 import { latency, requireChild, ServiceError } from "./_base";
 import { canChildOpen, childAccess } from "./entitlements";
 
@@ -312,7 +313,7 @@ export type DownloadResolution =
 
 export async function resolveWorkbookDownload(token: string): Promise<DownloadResolution> {
   await latency();
-  const s = getDB().session;
+  const session = getFamilySession();
   const [body, sig] = token.split(".");
   let payload = "";
   try {
@@ -324,7 +325,7 @@ export async function resolveWorkbookDownload(token: string): Promise<DownloadRe
   const [workbookId, childId, expStr] = payload.split("|");
   const exp = Number(expStr);
   if (!Number.isFinite(exp) || exp < nowMs()) return { ok: false, reason: "expired" };
-  if (s.kind !== "child" || s.childId !== childId) return { ok: false, reason: "denied" };
+  if (session?.kind !== "child" || session.child.id !== childId) return { ok: false, reason: "denied" };
   const db = getDB();
   if (!canChildOpen(db, childId, nowMs(), { kind: "workbook", id: workbookId })) return { ok: false, reason: "denied" };
   const workbook = db.workbooks.find((w) => w.id === workbookId);

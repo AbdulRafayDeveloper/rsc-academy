@@ -6,30 +6,25 @@
 export type ID = string;
 export type ISO = string;
 
-/* ---------- Accounts ---------- */
+/* ---------- Accounts ----------
+   Accounts, passwords, PINs and sessions live in MongoDB (see src/server).
+   TEMP BRIDGE (auth phase): modules not yet on the API read this mirror of the signed-in
+   family (or, for admins, every family). It is filled from the API by identity-bridge.ts and
+   holds no secrets. Remove when every module reads accounts from the API. */
 
-export interface ConsentRecord {
-  termsVersion: string;
-  privacyVersion: string;
-  acceptedAt: ISO;
-  marketingOptIn: boolean;
-}
+export type AvatarId = "fox" | "panda" | "owl" | "lion" | "rabbit" | "turtle" | "cat" | "whale";
+export type YearGroup = 3 | 4 | 5 | 6;
 
 export interface Parent {
   id: ID;
   name: string;
   email: string;
-  passwordHash: string;
-  verified: boolean;
+  familyCode: string;
   createdAt: ISO;
-  consent: ConsentRecord;
-  familyCode: string; // e.g. FAM-7K2Q
-  stripeCustomerId: string; // demo
+  /** Demo commerce fields, kept by the payments module until it moves to the API. */
+  stripeCustomerId?: string;
   card?: { brand: string; last4: string; expMonth: number; expYear: number };
 }
-
-export type AvatarId = "fox" | "panda" | "owl" | "lion" | "rabbit" | "turtle" | "cat" | "whale";
-export type YearGroup = 3 | 4 | 5 | 6;
 
 export interface Child {
   id: ID;
@@ -37,36 +32,10 @@ export interface Child {
   nickname: string;
   yearGroup: YearGroup;
   avatarId: AvatarId;
-  pinHash: string;
-  failedPinAttempts: number;
-  lockedAt?: ISO;
+  locked: boolean;
   createdAt: ISO;
-  goal?: string; // e.g. "Preparing for the 11+"
+  goal?: string;
 }
-
-export interface LoginActivity {
-  id: ID;
-  childId: ID;
-  parentId: ID;
-  at: ISO;
-  outcome: "success" | "wrong_pin" | "locked" | "unlocked" | "pin_reset";
-  method: "who_is_learning" | "family_code" | "parent";
-}
-
-export interface StaffUser {
-  id: ID;
-  name: string;
-  email: string;
-  passwordHash: string;
-  status: "active" | "invited" | "disabled";
-  lastLoginAt?: ISO;
-}
-
-export type Session =
-  | { kind: "none" }
-  | { kind: "parent"; parentId: ID; parentUnlockedAt?: ISO }
-  | { kind: "child"; childId: ID; parentId: ID }
-  | { kind: "staff"; staffId: ID };
 
 /* ---------- Catalogue & commerce ---------- */
 export type ProductType = "workbook" | "mock_pack" | "course" | "bundle" | "plan";
@@ -422,23 +391,6 @@ export interface EmailMessage {
   actionUrl?: string; // e.g. verification link
 }
 
-export interface DataRequest {
-  id: ID;
-  parentId: ID;
-  kind: "deletion";
-  status: "received" | "completed";
-  createdAt: ISO;
-  completedAt?: ISO;
-}
-
-export interface AuthToken {
-  token: string;
-  kind: "verify" | "reset";
-  email: string;
-  expiresAt: ISO;
-  usedAt?: ISO;
-}
-
 export interface Feedback {
   id: ID;
   page: string;
@@ -451,7 +403,6 @@ export interface Feedback {
 export interface AppSettings {
   vatRatePct: number;
   gracePeriodDays: number;
-  pinLockoutCount: number;
   defaultRevisionThreshold: number;
   lastBackupAt: ISO;
   lastRestoreTestAt?: ISO;
@@ -462,11 +413,8 @@ export interface AppSettings {
 export interface DemoDB {
   schemaVersion: number;
   clockOffsetMs: number; // demo clock: now = Date.now() + offset
-  session: Session;
   parents: Parent[];
   children: Child[];
-  loginActivity: LoginActivity[];
-  staff: StaffUser[];
   products: Product[];
   orders: Order[];
   payments: Payment[];
@@ -487,8 +435,6 @@ export interface DemoDB {
   recommendations: Recommendation[];
   auditLog: AuditLogEntry[];
   emails: EmailMessage[];
-  dataRequests: DataRequest[];
-  tokens: AuthToken[];
   feedback: Feedback[];
   settings: AppSettings;
 }

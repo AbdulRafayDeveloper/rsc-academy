@@ -6,7 +6,7 @@ import { ArrowRight, Check } from "lucide-react";
 import type { Product, ProductType } from "@/types";
 import { DrawnCircle } from "@/components/brand";
 import { Badge, Button, DemoTag, ErrorState, PageHeader, PageSkeleton } from "@/components/ui";
-import { VerifyGate, accessLabel } from "@/components/parent/shared";
+import { accessLabel } from "@/components/parent/shared";
 import { useService } from "@/lib/hooks";
 import { getShop } from "@/lib/services/parent";
 import { cn, formatGBP } from "@/lib/utils";
@@ -18,7 +18,7 @@ const GROUPS: { type: ProductType; title: string; blurb: string }[] = [
   { type: "bundle", title: "Bundles", blurb: "Course, mocks and a workbook together for less." },
 ];
 
-function BuyButton({ p, verified, owned, hasPlan }: { p: Product; verified: boolean; owned: boolean; hasPlan: boolean }) {
+function BuyButton({ p, owned, hasPlan }: { p: Product; owned: boolean; hasPlan: boolean }) {
   if (owned && p.type !== "plan")
     return (
       <span className="inline-flex items-center gap-1 text-sm font-semibold text-mint-text">
@@ -30,12 +30,6 @@ function BuyButton({ p, verified, owned, hasPlan }: { p: Product; verified: bool
       <Link href="/parent/billing" className="text-sm font-semibold text-primary hover:underline">
         Manage plan
       </Link>
-    );
-  if (!verified)
-    return (
-      <Button size="sm" disabled title="Verify your email to buy">
-        Buy
-      </Button>
     );
   return (
     <Link href={`/checkout/${p.id}`}>
@@ -60,11 +54,6 @@ function ShopInner() {
   return (
     <div>
       <PageHeader title="Shop" description="Buy exactly what you need: one workbook, a mock pack, a course or a full plan. All prices include VAT." />
-      {!data.verified && (
-        <div className="mb-8">
-          <VerifyGate email={data.email} />
-        </div>
-      )}
 
       {/* Plans: typographic comparison */}
       <section aria-labelledby="plans-h" className="mb-14">
@@ -91,7 +80,7 @@ function ShopInner() {
                   1 child · +{formatGBP(p.extraChildPricePence ?? 0)} each extra child <DemoTag className="ml-1">Demo price</DemoTag>
                 </p>
               </div>
-              <BuyButton p={p} verified={data.verified} owned={data.owned.has(p.id)} hasPlan={hasPlan} />
+              <BuyButton p={p} owned={data.owned.has(p.id)} hasPlan={hasPlan} />
             </div>
           ))}
         </div>
@@ -124,7 +113,7 @@ function ShopInner() {
                   <p className="font-display text-2xl font-bold text-ink tabular">
                     {formatGBP(p.pricePence)} <DemoTag className="align-middle">Demo price</DemoTag>
                   </p>
-                  <BuyButton p={p} verified={data.verified} owned={data.owned.has(p.id)} hasPlan={hasPlan} />
+                  <BuyButton p={p} owned={data.owned.has(p.id)} hasPlan={hasPlan} />
                 </li>
               ))}
             </ul>

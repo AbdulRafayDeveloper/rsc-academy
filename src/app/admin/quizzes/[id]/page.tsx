@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Info, Minus, Plus, Rocket, Save, Search, Timer } from "lucide-react";
 import { Button, EmptyState, ErrorState, Field, Input, NativeSelect, PageHeader, PageSkeleton, SectionTitle, Switch, Textarea } from "@/components/ui";
 import { Breadcrumbs, ChildQuestionPreview, DIFFICULTY_LABEL, StatusBadge, TYPE_LABEL, yearLabel } from "@/components/content/common";
-import { useService, useSession } from "@/lib/hooks";
+import { useService } from "@/lib/hooks";
+import { useAdminSession } from "@/lib/auth/hooks";
 import { useDemoStore } from "@/lib/demo-db/store";
 import { assessmentInputSchema, getAssessment, latestVersion, publishContent, saveAssessment, type AssessmentInput } from "@/lib/services/content-workflow";
 import { cn } from "@/lib/utils";
@@ -24,9 +25,8 @@ type Settings = AssessmentInput["settings"];
 
 function Builder({ data }: { data: Awaited<ReturnType<typeof getAssessment>> | null }) {
   const router = useRouter();
-  const session = useSession();
   const db = useDemoStore((s) => s.db);
-  const me = session.kind === "staff" ? db.staff.find((u) => u.id === session.staffId) : undefined;
+  const { admin: me } = useAdminSession();
   const isAuthor = !!me;
   const a = data?.assessment;
 

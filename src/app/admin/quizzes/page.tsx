@@ -4,17 +4,15 @@ import Link from "next/link";
 import { Plus, Search, Timer } from "lucide-react";
 import { Button, EmptyState, ErrorState, Input, NativeSelect, PageHeader, PageSkeleton } from "@/components/ui";
 import { StatusBadge, yearLabel } from "@/components/content/common";
-import { useService, useSession } from "@/lib/hooks";
-import { useDemoStore } from "@/lib/demo-db/store";
+import { useService } from "@/lib/hooks";
+import { useAdminSession } from "@/lib/auth/hooks";
 import { listAssessments } from "@/lib/services/content-workflow";
 
 const KIND_LABEL = { quiz: "Topic quiz", diagnostic: "Diagnostic", mock: "Timed mock" } as const;
 
 export default function BuilderListPage() {
   const { data, error, loading, reload } = useService(listAssessments);
-  const session = useSession();
-  const staff = useDemoStore((s) => s.db.staff);
-  const me = session.kind === "staff" ? staff.find((u) => u.id === session.staffId) : undefined;
+  const { admin: me } = useAdminSession();
   const isAuthor = !!me;
   const [q, setQ] = React.useState("");
   const [kind, setKind] = React.useState("");

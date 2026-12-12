@@ -4,7 +4,8 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { useDemoStore, getDB, mutateDB } from "@/lib/demo-db/store";
-import { demoSignIn } from "@/lib/services/auth";
+import { ACCOUNT_IDS } from "@/lib/demo-db/seed/account-ids";
+import { signInChild } from "./helpers";
 import {
   canReveal,
   getAttemptView,
@@ -22,7 +23,7 @@ beforeEach(() => {
 
 describe("learner assessment engine", () => {
   it("pins the answer-key version and auto-submits after the deadline with saved + in-time offline answers", async () => {
-    await demoSignIn({ kind: "child", childId: "ch-ayaan" });
+    signInChild("ayaan");
     const id = await startAttempt("a-mock-demo");
     const a = getDB().attempts.find((x) => x.id === id)!;
     expect(a.deadlineAt).toBeDefined();
@@ -47,13 +48,13 @@ describe("learner assessment engine", () => {
   });
 
   it("never lets a child open another child's result (checklist #7)", async () => {
-    await demoSignIn({ kind: "child", childId: "ch-zara" });
-    const ayaanAttempt = getDB().attempts.find((a) => a.childId === "ch-ayaan" && a.status !== "in_progress")!;
+    signInChild("zara");
+    const ayaanAttempt = getDB().attempts.find((a) => a.childId === ACCOUNT_IDS.children.ayaan && a.status !== "in_progress")!;
     await expect(getResult(ayaanAttempt.id)).rejects.toThrow(/access/i);
   });
 
   it("low diagnostic score assigns entitled revision (checklist #5)", async () => {
-    await demoSignIn({ kind: "child", childId: "ch-zara" });
+    signInChild("zara");
     // Zara has used both diagnostic tries? seed has 1; start another and answer nothing → 0%
     const id = await startAttempt("a-diag-y3");
     await submitAttempt(id);
@@ -69,7 +70,7 @@ describe("learner assessment engine", () => {
     const db = getDB();
     const out = evaluateRevision(
       { ...db, entitlements: [] },
-      { id: "x", childId: "ch-ayaan", topicBreakdown: [{ topicId: "t-11plus-fractions", pct: 10, awarded: 0, max: 1 }] },
+      { id: "x", childId: ACCOUNT_IDS.children.ayaan, topicBreakdown: [{ topicId: "t-11plus-fractions", pct: 10, awarded: 0, max: 1 }] },
       Date.now(),
       () => "rec_x",
     );
@@ -88,7 +89,7 @@ describe("learner assessment engine", () => {
 
 describe("learner library", () => {
   it("only lists entitled courses; workbook links expire", async () => {
-    await demoSignIn({ kind: "child", childId: "ch-ayaan" });
+    signInChild("ayaan");
     const courses = await getMyCourses();
     expect(courses.length).toBeGreaterThan(0);
     const link = await createWorkbookLink("wb-y5-fractions");

@@ -11,12 +11,14 @@ import * as Icons from "lucide-react";
 import { Command } from "cmdk";
 import { Logo } from "@/components/brand";
 import { cn } from "@/lib/utils";
-import { useHydrated, useSession } from "@/lib/hooks";
+import { useHydrated } from "@/lib/hooks";
 import { useDemoStore } from "@/lib/demo-db/store";
+import { useAdminSession, useFamilySession } from "@/lib/auth/hooks";
 import { adminNav, parentNav, type NavItem } from "@/config/navigation";
-import { logout } from "@/lib/services/auth";
-import { Button, PageSkeleton } from "@/components/ui";
-import { AccessDenied, AskAGrownUp } from "./access-denied";
+import { publicAuthService } from "@/services/public/auth/auth.service";
+import { adminAuthService } from "@/services/admin/auth/auth.service";
+import { Button, ErrorState, PageSkeleton } from "@/components/ui";
+import { AskAGrownUp } from "./access-denied";
 type Panel = "parent" | "admin";
 
 function Icon({ name, className }: { name: string; className?: string }) {
@@ -30,10 +32,10 @@ function isActive(pathname: string, href: string, root: string) {
 
 export function AppShell({ panel, children }: { panel: Panel; children: React.ReactNode }) {
   const hydrated = useHydrated();
-  const session = useSession();
+  const family = useFamilySession(panel === "parent");
+  const adminSession = useAdminSession(panel === "admin");
   const pathname = usePathname();
   const router = useRouter();
-  const db = useDemoStore((s) => s.db);
   const [open, setOpen] = React.useState(false);
   const [paletteOpen, setPaletteOpen] = React.useState(false);
 
@@ -53,37 +55,43 @@ export function AppShell({ panel, children }: { panel: Panel; children: React.Re
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // ---- identity & menus
-  const staff = session.kind === "staff" ? db.staff.find((u) => u.id === session.staffId) : undefined;
-  const parent = session.kind === "parent" ? db.parents.find((p) => p.id === session.parentId) : undefined;
+  // ---- identity & menus (identity comes from the API session)
   const items: NavItem[] = panel === "parent" ? parentNav : adminNav;
-
-  // ---- guard (single Admin role: any signed-in staff account may use the whole admin panel)
-  const permitted = panel === "parent" ? session.kind === "parent" : !!staff && session.kind === "staff";
+  const loading = !hydrated || (panel === "parent" ? family.loading : adminSession.loading);
+  const failed = panel === "parent" ? family.status === "error" : adminSession.status === "error";
+  const staff = panel === "admin" ? adminSession.admin : null;
+  const parent = panel === "parent" && family.session?.kind === "parent" ? family.session.parent : null;
+  const isChild = panel === "parent" && family.session?.kind === "child";
+  const signedOut = !loading && !failed && !staff && !parent && !isChild;
 
   React.useEffect(() => {
-    if (!hydrated) return;
-    if (session.kind === "none") {
-      router.replace(panel === "parent" ? `/login?next=${encodeURIComponent(pathname)}` : `/staff/login?next=${encodeURIComponent(pathname)}`);
-      return;
-    }
-  }, [hydrated, session, pathname, panel, router]);
+    if (!signedOut) return;
+    const next = encodeURIComponent(pathname);
+    router.replace(panel === "parent" ? `/login?next=${next}` : `/staff/login?next=${next}`);
+  }, [signedOut, pathname, panel, router]);
 
-  if (!hydrated || session.kind === "none") {
+  if (failed) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-lavender p-8">
+        <ErrorState error="We could not check your sign-in." onRetry={() => (panel === "parent" ? family.reload() : adminSession.reload())} />
+      </div>
+    );
+  }
+  if (loading || signedOut) {
     return (
       <div className="min-h-dvh bg-lavender p-8">
         <PageSkeleton />
       </div>
     );
   }
-  if (session.kind === "child") return <AskAGrownUp />;
-  if (!permitted) return <AccessDenied panel={panel} />;
+  if (isChild) return <AskAGrownUp />;
 
   const root = panel === "parent" ? "/parent" : "/admin";
-  const headerLabel = panel === "parent" ? `Parent · ${parent?.name.split(" ")[0]} ${parent?.name.split(" ")[1]?.[0] ?? ""}.` : "Admin";
+  const headerLabel = parent ? `Parent · ${parent.name.split(" ")[0]} ${parent.name.split(" ")[1]?.[0] ?? ""}.` : "Admin";
 
   const doLogout = async () => {
-    await logout();
+    if (panel === "parent") await publicAuthService.logout();
+    else await adminAuthService.logout();
     window.location.assign(panel === "parent" ? "/login" : "/staff/login");
   };
 
@@ -221,12 +229,12 @@ function CommandPalette({
 }) {
   const router = useRouter();
   const db = useDemoStore((s) => s.db);
-  const session = db.session;
+  const family = useFamilySession(panel === "parent");
   const go = (href: string) => {
     onOpenChange(false);
     router.push(href);
   };
-  const children = session.kind === "parent" ? db.children.filter((c) => c.parentId === session.parentId) : [];
+  const children = panel === "parent" && family.session?.kind === "parent" ? family.session.children : [];
   return (
     <Command.Dialog
       open={open}

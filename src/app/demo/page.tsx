@@ -1,75 +1,50 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowRight, Clock, Download, FlaskConical, Mail, RotateCcw, Star, Trash2, WifiOff } from "lucide-react";
 import { Logo, Mascot, Scribble } from "@/components/brand";
 import { Badge, Button, DemoTag, Field, NativeSelect, Skeleton, Textarea } from "@/components/ui";
-import { DEMO_ACCOUNTS } from "@/components/shared/demo-toolbar";
-import { demoSignIn, logout, type DemoTarget } from "@/lib/services/auth";
 import { deleteFeedback, feedbackAsCsv, feedbackAsJson, listFeedback, submitFeedback } from "@/lib/services/feedback";
 import { downloadText } from "@/lib/services/reports";
-import { useHydrated, useService } from "@/lib/hooks";
+import { useService } from "@/lib/hooks";
 import { useDemoStore } from "@/lib/demo-db/store";
 import { cn, formatDateTime } from "@/lib/utils";
-
-type Who = DemoTarget | { kind: "signed_out" };
 
 interface Scenario {
   id: string;
   tag: string;
   title: string;
   expected: string;
-  who: Who;
+  /** Which development account to sign in as (see npm run db:seed). */
   whoLabel: string;
   start: string;
   steps: string[];
 }
 
-const P = (email: string): Who => ({ kind: "parent", email: `${email}@demo.rsc-academy.test` });
-const S = (email: string): Who => ({ kind: "staff", email: `${email}@demo.rsc-academy.test` });
-const C = (childId: string): Who => ({ kind: "child", childId });
-
 const CHECKLIST: Scenario[] = [
-  { id: "c1", tag: "#1", title: "Parent buys one workbook", expected: "Gets only that workbook, not the full course.", who: P("new"), whoLabel: "Nadia (new parent)", start: "/parent/shop", steps: ["Pick “Year 5 Fractions Workbook” in the Shop.", "Pay with test card 4242 4242 4242 4242.", "Add a child and assign the workbook.", "Open the child view: only that workbook appears; courses stay hidden."] },
-  { id: "c2", tag: "#2", title: "Parent buys a monthly plan", expected: "Access starts on payment; renewal works; cancellation shown.", who: P("new"), whoLabel: "Nadia (new parent)", start: "/parent/shop", steps: ["Choose the Monthly Plan and pay with 4242 4242 4242 4242.", "Open Subscription & Billing to see the renewal date.", "Demo toolbar → +1 month: a renewal payment and receipt appear.", "Cancel: access continues to the end of the period, then stops."] },
-  { id: "c3", tag: "#3", title: "Parent has 2 children", expected: "Separate progress, access and paths.", who: P("sarah"), whoLabel: "Sarah (2 children)", start: "/parent/progress", steps: ["Switch between Ayaan and Zara in Progress Reports.", "Each child has their own scores, topics and revision.", "Open each child's view: they only see their own learning."] },
-  { id: "c4", tag: "#4", title: "Timed mock + internet drop", expected: "Answers kept, timer correct, score matches the answer key.", who: C("ch-ayaan"), whoLabel: "Ayaan (child)", start: "/learn/quizzes", steps: ["Start “Demo Mock (3 minutes)”.", "Answer a few questions, then Demo toolbar → Drop connection.", "Keep answering (saved locally), refresh the page: the timer has kept running.", "Reconnect, then submit or let the time run out: results use the saved answers."] },
-  { id: "c5", tag: "#5", title: "Low diagnostic score", expected: "Revision assigned; parent sees the topic breakdown.", who: C("ch-zara"), whoLabel: "Zara (child)", start: "/learn/quizzes", steps: ["Take the Year 3 Starting Point Check and get some wrong on purpose.", "Results show the topics; weak ones (under 60%) add revision.", "Open “Revision for Me”.", "Log in as Sarah → Progress → Zara: the topic breakdown and revision are listed."] },
-  { id: "c6", tag: "#6", title: "Admin fixes a wrong answer", expected: "Fix goes live at once; old attempts keep the answer they were marked with.", who: S("admin"), whoLabel: "Daniel (Admin)", start: "/admin/questions", steps: ["Open a published question, fix the answer and press Save changes.", "Children now see the fixed question in quizzes.", "Results already taken stay marked against the answer the child saw."] },
-  { id: "c7", tag: "#7", title: "Access to someone else's data", expected: "Access denied.", who: C("ch-ayaan"), whoLabel: "Ayaan (child)", start: "/parent", steps: ["As a child, open /parent: “Ask a grown-up”.", "As a parent, open /admin: you are sent to the admin sign-in.", "Admin → Audit Log shows who changed what."] },
-  { id: "c8", tag: "#8", title: "Failed payment", expected: "No wrong access; grace period, then pause.", who: P("late"), whoLabel: "James (failed payment)", start: "/parent/billing", steps: ["James is in the grace period: see the banner and update-card action.", "Demo toolbar → +7 days: access pauses and an email appears in the Outbox.", "Update the card with 4242 4242 4242 4242: access comes back."] },
-  { id: "c9", tag: "#9", title: "Emails and data deletion", expected: "Both work end to end (demo).", who: P("sarah"), whoLabel: "Sarah (parent)", start: "/parent/settings", steps: ["Open the Email Outbox: every email the system sent is there, rendered.", "Account Settings → request a data export or deletion.", "Admin → Audit Log shows what happened."] },
+  { id: "c1", tag: "#1", title: "Parent buys one workbook", expected: "Gets only that workbook, not the full course.", whoLabel: "Nadia (new parent)", start: "/parent/shop", steps: ["Pick “Year 5 Fractions Workbook” in the Shop.", "Pay with test card 4242 4242 4242 4242.", "Add a child and assign the workbook.", "Open the child view: only that workbook appears; courses stay hidden."] },
+  { id: "c2", tag: "#2", title: "Parent buys a monthly plan", expected: "Access starts on payment; renewal works; cancellation shown.", whoLabel: "Nadia (new parent)", start: "/parent/shop", steps: ["Choose the Monthly Plan and pay with 4242 4242 4242 4242.", "Open Subscription & Billing to see the renewal date.", "Demo toolbar → +1 month: a renewal payment and receipt appear.", "Cancel: access continues to the end of the period, then stops."] },
+  { id: "c3", tag: "#3", title: "Parent has 2 children", expected: "Separate progress, access and paths.", whoLabel: "Sarah (2 children)", start: "/parent/progress", steps: ["Switch between Ayaan and Zara in Progress Reports.", "Each child has their own scores, topics and revision.", "Open each child's view: they only see their own learning."] },
+  { id: "c4", tag: "#4", title: "Timed mock + internet drop", expected: "Answers kept, timer correct, score matches the answer key.", whoLabel: "Ayaan (child)", start: "/learn/quizzes", steps: ["Start “Demo Mock (3 minutes)”.", "Answer a few questions, then Demo toolbar → Drop connection.", "Keep answering (saved locally), refresh the page: the timer has kept running.", "Reconnect, then submit or let the time run out: results use the saved answers."] },
+  { id: "c5", tag: "#5", title: "Low diagnostic score", expected: "Revision assigned; parent sees the topic breakdown.", whoLabel: "Zara (child)", start: "/learn/quizzes", steps: ["Take the Year 3 Starting Point Check and get some wrong on purpose.", "Results show the topics; weak ones (under 60%) add revision.", "Open “Revision for Me”.", "Log in as Sarah → Progress → Zara: the topic breakdown and revision are listed."] },
+  { id: "c6", tag: "#6", title: "Admin fixes a wrong answer", expected: "Fix goes live at once; old attempts keep the answer they were marked with.", whoLabel: "Daniel (Admin)", start: "/admin/questions", steps: ["Open a published question, fix the answer and press Save changes.", "Children now see the fixed question in quizzes.", "Results already taken stay marked against the answer the child saw."] },
+  { id: "c7", tag: "#7", title: "Access to someone else's data", expected: "Access denied.", whoLabel: "Ayaan (child)", start: "/parent", steps: ["As a child, open /parent: “Ask a grown-up”.", "As a parent, open /admin: you are sent to the admin sign-in.", "Admin → Audit Log shows who changed what."] },
+  { id: "c8", tag: "#8", title: "Failed payment", expected: "No wrong access; grace period, then pause.", whoLabel: "James (failed payment)", start: "/parent/billing", steps: ["James is in the grace period: see the banner and update-card action.", "Demo toolbar → +7 days: access pauses and an email appears in the Outbox.", "Update the card with 4242 4242 4242 4242: access comes back."] },
+  { id: "c9", tag: "#9", title: "Emails and data deletion", expected: "Both work end to end (demo).", whoLabel: "Sarah (parent)", start: "/parent/settings", steps: ["Open the Email Outbox: every email the system sent is there, rendered.", "Account Settings → request data deletion (confirmed with your password).", "Admin → Audit Log shows what happened."] },
 ];
 
 const FLOWS: Scenario[] = [
-  { id: "fa", tag: "Flow A", title: "Parent: sign up and buy", expected: "Sign up → verify → checkout → access → add child → welcome email.", who: { kind: "signed_out" }, whoLabel: "New visitor", start: "/signup", steps: ["Create an account (any email).", "Open the verification link from the Email Outbox.", "Buy something; try card 4000 0000 0000 0002 to see a decline.", "Add a child and assign the purchase."] },
-  { id: "fb", tag: "Flow B", title: "Child: learn and test", expected: "Only assigned items; auto-marked; revision suggested.", who: C("ch-ayaan"), whoLabel: "Ayaan (child)", start: "/learn", steps: ["Continue where you left off.", "Watch a lesson with captions and mark it done.", "Take a topic quiz: marked instantly, topic scores saved."] },
-  { id: "fc", tag: "Flow C", title: "Timed 11+ mock", expected: "Deadline timer, autosave, resume, auto-submit.", who: C("ch-ayaan"), whoLabel: "Ayaan (child)", start: "/learn/quizzes", steps: ["Start the 3-minute Demo Mock.", "Close the tab and come back: the timer kept running.", "Let it run out: it submits automatically with saved answers."] },
-  { id: "fd", tag: "Flow D", title: "Parent: track progress", expected: "Scores by topic, completion, next steps.", who: P("sarah"), whoLabel: "Sarah (parent)", start: "/parent/progress", steps: ["Pick a child and read the topic breakdown.", "See the mock trend chart."] },
-  { id: "fe", tag: "Flow E", title: "Content: admin → live", expected: "Draft → publish in one click. No review step.", who: S("admin"), whoLabel: "Daniel (Admin)", start: "/admin/questions?status=draft", steps: ["Open a draft question and press Save & publish.", "Or select several drafts in the Question Bank and press Publish.", "Add a lesson under Courses & Lessons and publish it the same way."] },
-  { id: "ff", tag: "Flow F", title: "Subscription lifecycle", expected: "Active → renews → fails → grace → paused; cancel.", who: P("late"), whoLabel: "James (failed payment)", start: "/parent/billing", steps: ["James is in the grace period: see the banner and update-card action.", "Advance the clock 7 days: access pauses (email in Outbox).", "As Admin, refund an order: access is removed immediately."] },
+  { id: "fa", tag: "Flow A", title: "Parent: sign up and buy", expected: "Sign up → add child → checkout → access.", whoLabel: "New visitor", start: "/signup", steps: ["Create an account (any email).", "Add a child with a nickname, picture and PIN.", "Buy something; try card 4000 0000 0000 0002 to see a decline.", "Assign the purchase to the child."] },
+  { id: "fb", tag: "Flow B", title: "Child: learn and test", expected: "Only assigned items; auto-marked; revision suggested.", whoLabel: "Ayaan (child)", start: "/learn", steps: ["Continue where you left off.", "Watch a lesson with captions and mark it done.", "Take a topic quiz: marked instantly, topic scores saved."] },
+  { id: "fc", tag: "Flow C", title: "Timed 11+ mock", expected: "Deadline timer, autosave, resume, auto-submit.", whoLabel: "Ayaan (child)", start: "/learn/quizzes", steps: ["Start the 3-minute Demo Mock.", "Close the tab and come back: the timer kept running.", "Let it run out: it submits automatically with saved answers."] },
+  { id: "fd", tag: "Flow D", title: "Parent: track progress", expected: "Scores by topic, completion, next steps.", whoLabel: "Sarah (parent)", start: "/parent/progress", steps: ["Pick a child and read the topic breakdown.", "See the mock trend chart."] },
+  { id: "fe", tag: "Flow E", title: "Content: admin → live", expected: "Draft → publish in one click. No review step.", whoLabel: "Daniel (Admin)", start: "/admin/questions?status=draft", steps: ["Open a draft question and press Save & publish.", "Or select several drafts in the Question Bank and press Publish.", "Add a lesson under Courses & Lessons and publish it the same way."] },
+  { id: "ff", tag: "Flow F", title: "Subscription lifecycle", expected: "Active → renews → fails → grace → paused; cancel.", whoLabel: "James (failed payment)", start: "/parent/billing", steps: ["James is in the grace period: see the banner and update-card action.", "Advance the clock 7 days: access pauses (email in Outbox).", "As Admin, refund an order: access is removed immediately."] },
 ];
 
 export default function DemoGuidePage() {
-  const router = useRouter();
-  const hydrated = useHydrated();
   const reset = useDemoStore((s) => s.reset);
-  const session = useDemoStore((s) => s.db.session);
-  const [starting, setStarting] = React.useState<string | null>(null);
-
-  const go = async (who: Who, href: string, key: string, label: string) => {
-    setStarting(key);
-    try {
-      if (who.kind === "signed_out") await logout();
-      else await demoSignIn(who);
-      toast.success(who.kind === "signed_out" ? "Signed out. Starting as a new visitor." : `Signed in as ${label}`);
-      window.location.assign(href);
-    } finally {
-      setStarting(null);
-    }
-  };
 
   return (
     <div className="min-h-dvh bg-cream">
@@ -103,12 +78,12 @@ export default function DemoGuidePage() {
               .
             </h1>
             <p className="mt-6 max-w-xl text-lg text-slate">
-              This is a clickable MVP prototype with realistic demo data. Business rules really run (access, marking, timers, renewals), but{" "}
-              <strong className="text-ink">no real payments are taken, no real emails are sent and nothing is uploaded</strong>. Everything lives in this browser.
+              Accounts and sign-in are real and stored in the database. Purchases, learning and progress still use demo data in this browser:{" "}
+              <strong className="text-ink">no real payments are taken, no real emails are sent and nothing is uploaded</strong>.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-slate">
               <DemoTag>Demo</DemoTag> Test card <span className="font-mono text-ink">4242 4242 4242 4242</span> succeeds,{" "}
-              <span className="font-mono text-ink">4000 0000 0000 0002</span> is declined. Every demo password is <span className="font-mono text-ink">Demo@1234</span>.
+              <span className="font-mono text-ink">4000 0000 0000 0002</span> is declined. Development accounts are created with <span className="font-mono text-ink">npm run db:seed</span>.
             </div>
           </div>
           <div className="relative hidden lg:block" aria-hidden>
@@ -118,37 +93,9 @@ export default function DemoGuidePage() {
           </div>
         </section>
 
-        {/* Accounts */}
-        <section className="bg-white py-14" aria-labelledby="acc-h">
-          <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <h2 id="acc-h" className="font-display text-3xl font-bold">
-              One-click demo accounts
-            </h2>
-            <p className="mt-1 text-slate">
-              Currently: <strong className="text-ink">{hydrated ? (session.kind === "none" ? "signed out" : session.kind) : "…"}</strong>. You can also switch any time from the Demo button in the corner.
-            </p>
-            <ul className="mt-6 grid gap-x-10 sm:grid-cols-2">
-              {DEMO_ACCOUNTS.map((a) => (
-                <li key={a.label} className="flex items-center justify-between gap-4 border-b border-line py-3.5">
-                  <div className="min-w-0">
-                    <div className="font-semibold text-ink">{a.label}</div>
-                    <div className="text-sm text-slate">
-                      {a.hint}
-                      {a.target.kind !== "child" && <span className="font-mono"> · {"email" in a.target ? a.target.email : ""}</span>}
-                    </div>
-                  </div>
-                  <Button size="sm" variant="secondary" loading={starting === a.label} onClick={() => go(a.target, a.home, a.label, a.label)}>
-                    Sign in
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
         {/* Checklist */}
-        <ScenarioSection id="checklist" title="Launch test checklist" intro="Each of the nine launch tests from the MVP document, with the account and page to start from." items={CHECKLIST} starting={starting} onStart={go} />
-        <ScenarioSection id="flows" title="User flows A to F" intro="The six end-to-end journeys." items={FLOWS} starting={starting} onStart={go} dark />
+        <ScenarioSection id="checklist" title="Launch test checklist" intro="Each of the nine launch tests from the MVP document, with the account and page to start from." items={CHECKLIST} />
+        <ScenarioSection id="flows" title="User flows A to F" intro="The six end-to-end journeys." items={FLOWS} dark />
 
         {/* Controls */}
         <section className="py-16" aria-labelledby="ctl-h">
@@ -161,7 +108,7 @@ export default function DemoGuidePage() {
                 { icon: Clock, t: "Demo clock", d: "Move time forward 1 day, 7 days or 1 month to see renewals, grace periods, access expiry, reminder emails and expired reset links." },
                 { icon: Mail, t: "Email Outbox", d: "Every email the system “sent” (verification, receipts, failed payments, support messages), rendered as the real branded email.", href: "/demo/outbox" },
                 { icon: WifiOff, t: "Connection drop", d: "During a mock, simulate losing Wi-Fi: an offline banner appears, answers queue up and save when you reconnect." },
-                { icon: RotateCcw, t: "Reset demo data", d: "Restores every account, order and result to the starting demo state and signs everyone out." },
+                { icon: RotateCcw, t: "Reset demo data", d: "Restores orders, progress and content to the starting demo state. Accounts are not affected." },
               ].map(({ icon: Icon, t, d, href }) => (
                 <div key={t} className="flex gap-4">
                   <Icon className="mt-1 size-6 shrink-0 text-coral" aria-hidden />
@@ -176,7 +123,7 @@ export default function DemoGuidePage() {
               variant="outline"
               className="mt-10"
               onClick={() => {
-                if (!confirm("Reset all demo data? This signs everyone out and restores the original demo.")) return;
+                if (!confirm("Reset all demo data? Purchases, progress and content return to the original demo. Accounts are not affected.")) return;
                 reset();
                 toast.success("Demo data reset");
               }}
@@ -197,16 +144,12 @@ function ScenarioSection({
   title,
   intro,
   items,
-  starting,
-  onStart,
   dark,
 }: {
   id: string;
   title: string;
   intro: string;
   items: Scenario[];
-  starting: string | null;
-  onStart: (who: Who, href: string, key: string, label: string) => void;
   dark?: boolean;
 }) {
   return (
@@ -223,7 +166,7 @@ function ScenarioSection({
               <div className="min-w-0">
                 <h3 className="font-display text-xl font-bold">{s.title}</h3>
                 <p className={cn("mt-0.5 text-sm", dark ? "text-white/70" : "text-slate")}>
-                  Expected: {s.expected} · Start as <strong className={dark ? "text-white" : "text-ink"}>{s.whoLabel}</strong>
+                  Expected: {s.expected} · Sign in as <strong className={dark ? "text-white" : "text-ink"}>{s.whoLabel}</strong>
                 </p>
                 <ol className={cn("mt-3 list-decimal space-y-1 pl-5 text-[15px]", dark ? "text-white/90" : "text-ink")}>
                   {s.steps.map((st) => (
@@ -232,9 +175,11 @@ function ScenarioSection({
                 </ol>
               </div>
               <div className="md:pt-1">
-                <Button variant={dark ? "coral" : "primary"} loading={starting === s.id} onClick={() => onStart(s.who, s.start, s.id, s.whoLabel)}>
-                  Start this scenario <ArrowRight className="size-4" aria-hidden />
-                </Button>
+                <Link href={s.start}>
+                  <Button variant={dark ? "coral" : "primary"}>
+                    Open the start page <ArrowRight className="size-4" aria-hidden />
+                  </Button>
+                </Link>
               </div>
             </li>
           ))}

@@ -7,8 +7,8 @@ import { CheckCircle2, FileText, FileVideo, Info, Rocket, Save, Subtitles, Uploa
 import { Button, DemoTag, EmptyState, ErrorState, Field, Input, NativeSelect, PageHeader, PageSkeleton, Textarea } from "@/components/ui";
 import { Breadcrumbs, StatusBadge } from "@/components/content/common";
 import { ContentEditor } from "@/components/content/content-editor";
-import { useService, useSession } from "@/lib/hooks";
-import { useDemoStore } from "@/lib/demo-db/store";
+import { useService } from "@/lib/hooks";
+import { useAdminSession } from "@/lib/auth/hooks";
 import {
   getLesson,
   lessonInputSchema,
@@ -34,9 +34,7 @@ type Errors = Partial<Record<keyof LessonInput, string>>;
 
 function LessonEditor({ data }: { data: Awaited<ReturnType<typeof getLesson>> }) {
   const { lesson, topic, course, workbooks } = data;
-  const session = useSession();
-  const staff = useDemoStore((s) => s.db.staff);
-  const me = session.kind === "staff" ? staff.find((u) => u.id === session.staffId) : undefined;
+  const { admin: me } = useAdminSession();
   const readOnly = !me;
   const live = lesson.status === "published";
   const [v, setV] = React.useState<LessonInput>({

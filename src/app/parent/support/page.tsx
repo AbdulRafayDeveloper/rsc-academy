@@ -3,9 +3,8 @@ import * as React from "react";
 import * as Accordion from "@radix-ui/react-accordion";
 import { toast } from "sonner";
 import { ChevronDown, Mail, Send } from "lucide-react";
-import { Button, ErrorState, Field, NativeSelect, PageHeader, PageSkeleton, Textarea } from "@/components/ui";
-import { useService } from "@/lib/hooks";
-import { getParentAccount } from "@/lib/services/parent";
+import { Button, Field, NativeSelect, PageHeader, PageSkeleton, Textarea } from "@/components/ui";
+import { useFamilySession } from "@/lib/auth/hooks";
 import { submitContactRequest, type ContactTopic } from "@/lib/services/contact";
 import { siteConfig } from "@/config/site";
 
@@ -19,15 +18,14 @@ const FAQ = [
 
 /** Phase 1 customer support: FAQ, our email address, and a message form that emails the team. */
 export default function CustomerSupportPage() {
-  const { data, error, loading, reload } = useService(getParentAccount);
+  const family = useFamilySession();
   const [topic, setTopic] = React.useState<ContactTopic>("general");
   const [message, setMessage] = React.useState("");
   const [err, setErr] = React.useState<string>();
   const [busy, setBusy] = React.useState(false);
 
-  if (loading) return <PageSkeleton />;
-  if (error || !data) return <ErrorState error={error ?? "Error"} onRetry={reload} />;
-  const { parent } = data;
+  if (family.session?.kind !== "parent") return <PageSkeleton />;
+  const { parent } = family.session;
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -16,7 +16,8 @@ import {
   Textarea,
 } from "@/components/ui";
 import { Breadcrumbs, ChildQuestionPreview, StatusBadge, yearLabel } from "@/components/content/common";
-import { useService, useSession } from "@/lib/hooks";
+import { useService } from "@/lib/hooks";
+import { useAdminSession } from "@/lib/auth/hooks";
 import { useDemoStore } from "@/lib/demo-db/store";
 import {
   createQuestion,
@@ -58,10 +59,8 @@ export default function QuestionEditorPage() {
 
 function Editor({ data }: { data: Awaited<ReturnType<typeof getQuestion>> | null }) {
   const router = useRouter();
-  const session = useSession();
-  const staff = useDemoStore((s) => s.db.staff);
   const topics = useDemoStore((s) => s.db.topics);
-  const me = session.kind === "staff" ? staff.find((u) => u.id === session.staffId) : undefined;
+  const { admin: me } = useAdminSession();
   const isAuthor = !!me;
 
   const q = data?.question;
@@ -161,7 +160,7 @@ function Editor({ data }: { data: Awaited<ReturnType<typeof getQuestion>> | null
     );
   };
 
-  const authorName = staff.find((s) => s.id === q?.authorId)?.name;
+  const authorName = me && q?.authorId === me.id ? me.name : "Admin";
 
   return (
     <>

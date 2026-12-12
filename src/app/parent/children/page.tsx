@@ -3,14 +3,18 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Copy, KeyRound, Lock, MoreHorizontal, Pencil, Plus, QrCode, Smile, Trash2, Package } from "lucide-react";
-import type { Child } from "@/types";
+import { Copy, KeyRound, Lock, MoreHorizontal, Pencil, Plus, Smile, Trash2, Package } from "lucide-react";
 import { Avatar } from "@/components/brand";
-import { AfterPilotBadge, Badge, Button, ConfirmDialog, EmptyState, ErrorState, PageHeader, PageSkeleton, SectionTitle } from "@/components/ui";
+import { Badge, Button, ConfirmDialog, EmptyState, ErrorState, PageHeader, PageSkeleton, SectionTitle } from "@/components/ui";
 import { AssignDialog } from "@/components/parent/shared";
-import { ChildFormDialog, MagicLinkDialog, PinDialog } from "@/components/parent/child-dialogs";
+import { ChildFormDialog, PinDialog } from "@/components/parent/child-dialogs";
 import { useService } from "@/lib/hooks";
-import { listChildren, listPurchases, removeChild } from "@/lib/services/parent";
+import { useApiData } from "@/lib/use-api";
+import { useSessionStore } from "@/lib/auth/session-store";
+import { onChildAdded, onChildRemoved } from "@/lib/demo-db/identity-bridge";
+import { listPurchases } from "@/lib/services/parent";
+import { childrenService } from "@/services/parent/children/children.service";
+import type { ChildDto } from "@/services/parent/children/children.types";
 import { formatDateTime } from "@/lib/utils";
 
 const OUTCOME: Record<string, string> = {
@@ -20,27 +24,33 @@ const OUTCOME: Record<string, string> = {
   unlocked: "Unlocked by you",
   pin_reset: "PIN changed by you",
 };
-const METHOD: Record<string, string> = { who_is_learning: "Who's learning?", family_code: "Family code (own device)", parent: "Parent" };
+const METHOD: Record<string, string> = { who_is_learning: "Who's learning?", family_code: "Family code (own device)", parent: "Parent", admin: "Admin" };
 
 function ChildrenInner() {
   const router = useRouter();
   const params = useSearchParams();
-  const kids = useService(listChildren);
+  const kids = useApiData(childrenService.list);
   const purchases = useService(listPurchases);
+  const loadFamily = useSessionStore((s) => s.loadFamily);
   const [addOpen, setAddOpen] = React.useState(params.get("add") === "1");
-  const [edit, setEdit] = React.useState<Child>();
-  const [pinFor, setPinFor] = React.useState<Child>();
-  const [magicFor, setMagicFor] = React.useState<Child>();
-  const [removeFor, setRemoveFor] = React.useState<Child>();
+  const [edit, setEdit] = React.useState<ChildDto>();
+  const [pinFor, setPinFor] = React.useState<ChildDto>();
+  const [removeFor, setRemoveFor] = React.useState<ChildDto>();
   const [assignId, setAssignId] = React.useState<string>();
   const [busy, setBusy] = React.useState(false);
 
   if (kids.loading || purchases.loading) return <PageSkeleton />;
-  if (kids.error) return <ErrorState error={kids.error} onRetry={kids.reload} />;
-  const { children, familyCode, activity } = kids.data!;
+  if (kids.error || !kids.data) return <ErrorState error={kids.error ?? "Could not load your children."} onRetry={kids.reload} />;
+  const { children, familyCode, activity } = kids.data;
   const rows = (purchases.data?.rows ?? []).filter((r) => r.status === "active");
   const assignRow = rows.find((r) => r.entitlement.id === assignId);
-  const liveChild = (c?: Child) => (c ? children.find((x) => x.id === c.id) : undefined);
+  const liveChild = (c?: ChildDto) => (c ? children.find((x) => x.id === c.id) : undefined);
+
+  /** After any change: reload this list and the signed-in family (menus, child view). */
+  const refresh = () => {
+    kids.reload();
+    loadFamily(true).catch(() => undefined);
+  };
 
   return (
     <div>
@@ -102,7 +112,7 @@ function ChildrenInner() {
                       {c.nickname}
                     </Link>
                     <span className="text-slate">Year {c.yearGroup}</span>
-                    {c.lockedAt ? (
+                    {c.locked ? (
                       <Badge tone="warning">
                         <Lock className="size-3" aria-hidden /> Locked
                       </Badge>
@@ -119,14 +129,11 @@ function ChildrenInner() {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" variant={c.lockedAt ? "primary" : "outline"} onClick={() => setPinFor(c)}>
-                    <KeyRound className="size-4" aria-hidden /> {c.lockedAt ? "Unlock / reset PIN" : "Reset PIN"}
+                  <Button size="sm" variant={c.locked ? "primary" : "outline"} onClick={() => setPinFor(c)}>
+                    <KeyRound className="size-4" aria-hidden /> {c.locked ? "Unlock / reset PIN" : "Reset PIN"}
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => setEdit(c)}>
                     <Pencil className="size-4" aria-hidden /> Edit
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => setMagicFor(c)} aria-label={`Magic link for ${c.nickname} (after pilot)`}>
-                    <QrCode className="size-4" aria-hidden /> QR <AfterPilotBadge className="px-1.5" />
                   </Button>
                   <Link href={`/parent/children/${c.id}`}>
                     <Button size="sm" variant="ghost" aria-label={`More about ${c.nickname}`}>
@@ -218,10 +225,13 @@ function ChildrenInner() {
           setAddOpen(v);
           if (!v && params.get("add")) router.replace("/parent/children");
         }}
+        onSaved={(child) => {
+          onChildAdded(child); // TEMP BRIDGE: free plan seat in the demo store
+          refresh();
+        }}
       />
-      <ChildFormDialog open={!!edit} onOpenChange={(v) => !v && setEdit(undefined)} child={liveChild(edit)} />
-      <PinDialog open={!!pinFor} onOpenChange={(v) => !v && setPinFor(undefined)} child={liveChild(pinFor)} />
-      <MagicLinkDialog open={!!magicFor} onOpenChange={(v) => !v && setMagicFor(undefined)} child={magicFor} />
+      <ChildFormDialog open={!!edit} onOpenChange={(v) => !v && setEdit(undefined)} child={liveChild(edit)} onSaved={refresh} />
+      <PinDialog open={!!pinFor} onOpenChange={(v) => !v && setPinFor(undefined)} child={liveChild(pinFor)} onSaved={refresh} />
       <ConfirmDialog
         open={!!removeFor}
         onOpenChange={(v) => !v && setRemoveFor(undefined)}
@@ -232,10 +242,17 @@ function ChildrenInner() {
         onConfirm={async () => {
           if (!removeFor) return;
           setBusy(true);
-          await removeChild(removeFor.id);
-          setBusy(false);
-          toast.success(`${removeFor.nickname} removed`);
-          setRemoveFor(undefined);
+          try {
+            await childrenService.remove(removeFor.id);
+            onChildRemoved(removeFor.id); // TEMP BRIDGE: clear demo learning data
+            toast.success(`${removeFor.nickname} removed`);
+            setRemoveFor(undefined);
+            refresh();
+          } catch (e) {
+            toast.error((e as Error).message);
+          } finally {
+            setBusy(false);
+          }
         }}
       />
       {assignRow && (

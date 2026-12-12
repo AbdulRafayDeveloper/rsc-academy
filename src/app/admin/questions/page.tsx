@@ -16,7 +16,8 @@ import { ArrowDownUp, ChevronLeft, ChevronRight, FilePlus2, Rocket, Search, X } 
 import { toast } from "sonner";
 import { Button, EmptyState, ErrorState, Input, NativeSelect, PageHeader, PageSkeleton } from "@/components/ui";
 import { DIFFICULTY_LABEL, StatusBadge, TYPE_LABEL, yearLabel } from "@/components/content/common";
-import { useService, useSession } from "@/lib/hooks";
+import { useService } from "@/lib/hooks";
+import { useAdminSession } from "@/lib/auth/hooks";
 import { useDemoStore } from "@/lib/demo-db/store";
 import { listQuestions, publishMany, type QuestionRow } from "@/lib/services/content-workflow";
 import { cn } from "@/lib/utils";
@@ -29,10 +30,8 @@ function QuestionBank() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { data, error, loading, reload } = useService(listQuestions);
-  const session = useSession();
-  const staff = useDemoStore((s) => s.db.staff);
   const topics = useDemoStore((s) => s.db.topics);
-  const me = session.kind === "staff" ? staff.find((u) => u.id === session.staffId) : undefined;
+  const { admin: me } = useAdminSession();
   const isAuthor = !!me;
 
   const f = {
