@@ -1,9 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
-import { toast } from "sonner";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Checkbox, Field, Input } from "@/components/ui";
 import { DrawnArrow } from "@/components/brand";
@@ -12,10 +10,10 @@ import { signupSchema, type SignupFormValues, type SignupRequest } from "@/forms
 import { publicAuthService } from "@/services/public/auth/auth.service";
 import { ApiError } from "@/services/http";
 import { showFormError } from "@/lib/form-errors";
+import { FormAlert } from "@/components/shared/form-alert";
 import { POLICY_VERSIONS } from "@/config/accounts";
 
 export default function SignupPage() {
-  const router = useRouter();
   const {
     register,
     handleSubmit,
@@ -32,10 +30,8 @@ export default function SignupPage() {
     } catch (e) {
       if (e instanceof ApiError && e.code === "email_taken") {
         setError("email", { type: "server", message: "This email already has an account." });
-        toast.error(e.message, { action: { label: "Log in", onClick: () => router.push("/login") } });
-        return;
       }
-      showFormError(e, setError);
+      showFormError(e, setError, { inline: true });
     }
   };
 
@@ -96,6 +92,16 @@ export default function SignupPage() {
           <p className="text-xs text-slate">We record the date, time and policy version you agree to. You can see it in Account Settings.</p>
         </fieldset>
 
+        <FormAlert message={errors.root?.server?.message}>
+          {errors.email?.type === "server" && (
+            <>
+              {" "}
+              <Link href="/login" className="font-semibold underline">
+                Log in
+              </Link>
+            </>
+          )}
+        </FormAlert>
         <Button type="submit" size="lg" loading={isSubmitting}>
           Create account
         </Button>

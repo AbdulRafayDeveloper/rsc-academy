@@ -58,7 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         {children}
-        <Toaster position="top-center" richColors closeButton />
+        <Toaster position="top-right" closeButton offset={{ top: 76, right: 20 }} mobileOffset={{ top: 72, right: 12, left: 12 }} />
         {siteConfig.demoMode && <DemoToolbar />}
       </body>
     </html>

@@ -11,6 +11,7 @@ import { adminLoginSchema, type AdminLoginFormValues, type AdminLoginRequest } f
 import { adminAuthService } from "@/services/admin/auth/auth.service";
 import { useAdminSession } from "@/lib/auth/hooks";
 import { showFormError } from "@/lib/form-errors";
+import { FormAlert } from "@/components/shared/form-alert";
 
 /** Only allow redirects back into the admin area. */
 function safeNext(next: string | null) {
@@ -36,7 +37,7 @@ function StaffLoginInner() {
       await adminAuthService.login(values);
       window.location.assign(next);
     } catch (e) {
-      showFormError(e, setError);
+      showFormError(e, setError, { inline: true });
     }
   };
 
@@ -62,6 +63,7 @@ function StaffLoginInner() {
         <Field id="password" label="Password" error={formState.errors.password?.message}>
           <Input type="password" autoComplete="current-password" {...register("password")} />
         </Field>
+        <FormAlert message={formState.errors.root?.server?.message} />
         <Button type="submit" size="lg" loading={formState.isSubmitting}>
           Sign in <ArrowRight className="size-4" aria-hidden />
         </Button>

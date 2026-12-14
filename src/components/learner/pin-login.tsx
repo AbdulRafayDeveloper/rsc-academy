@@ -5,7 +5,6 @@
  */
 import * as React from "react";
 import { Delete, Lock, ArrowLeft } from "lucide-react";
-import { toast } from "sonner";
 import { Avatar, Mascot } from "@/components/brand";
 import { cn } from "@/lib/utils";
 import type { ChildLoginResult, PublicChildDto } from "@/services/public/auth/auth.types";
@@ -102,7 +101,7 @@ export function PinPad({
       } catch (error) {
         // Not a wrong PIN: the connection failed or there were too many tries from this device.
         setPin("");
-        toast.error((error as Error).message);
+        setMsg((error as Error).message);
       } finally {
         setBusy(false);
       }

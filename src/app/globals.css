@@ -145,3 +145,42 @@ body {
 @theme inline {
   --color-coral-text: #b93d1a;
 }
+
+/* ---------- Toasts (sonner): white card, brand accent on the left, top right ----------
+   Extra `html` prefix so these win over sonner's own injected styles. */
+html [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--primary);
+  border-radius: var(--radius-staff);
+  box-shadow: var(--shadow-lift);
+  padding: 14px 16px;
+  gap: 10px;
+}
+html [data-sonner-toast][data-styled="true"] [data-title] { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--ink); }
+html [data-sonner-toast][data-styled="true"] [data-description] { font-size: 13px; line-height: 1.4; color: var(--slate); }
+html [data-sonner-toast][data-styled="true"] [data-icon] { color: var(--primary); }
+html [data-sonner-toast][data-styled="true"][data-type="success"] { border-left-color: var(--mint); }
+html [data-sonner-toast][data-styled="true"][data-type="success"] [data-icon] { color: var(--mint-text); }
+html [data-sonner-toast][data-styled="true"][data-type="error"] { border-left-color: var(--danger); }
+html [data-sonner-toast][data-styled="true"][data-type="error"] [data-icon] { color: var(--danger); }
+html [data-sonner-toast][data-styled="true"][data-type="warning"] { border-left-color: var(--amber); }
+html [data-sonner-toast][data-styled="true"][data-type="warning"] [data-icon] { color: var(--amber-text); }
+html [data-sonner-toast][data-styled="true"] [data-button] {
+  background: var(--primary);
+  color: #fff;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  height: 30px;
+  padding: 0 12px;
+}
+html [data-sonner-toast][data-styled="true"] [data-button]:hover { background: var(--primary-hover); }
+html [data-sonner-toast][data-styled="true"] [data-close-button] {
+  background: #fff;
+  border-color: var(--line);
+  color: var(--slate);
+}
+html [data-sonner-toast][data-styled="true"] [data-close-button]:hover { background: var(--primary-soft); color: var(--primary); }

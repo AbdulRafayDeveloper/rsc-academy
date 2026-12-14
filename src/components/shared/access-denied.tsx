@@ -9,6 +9,7 @@ import { Mascot } from "@/components/brand";
 import { parentUnlockSchema, type ParentUnlockFormValues, type ParentUnlockRequest } from "@/forms/public/parent-unlock.form";
 import { publicAuthService } from "@/services/public/auth/auth.service";
 import { showFormError } from "@/lib/form-errors";
+import { FormAlert } from "./form-alert";
 
 /** A child's session opened a parent page: the parent types their password to take over this device. */
 export function AskAGrownUp() {
@@ -24,7 +25,7 @@ export function AskAGrownUp() {
       await publicAuthService.parentUnlock(values);
       window.location.reload();
     } catch (e) {
-      showFormError(e, setError);
+      showFormError(e, setError, { inline: true });
     }
   };
 
@@ -46,6 +47,7 @@ export function AskAGrownUp() {
           >
             <Input type="password" autoComplete="current-password" {...register("password")} />
           </Field>
+          <FormAlert message={errors.root?.server?.message} className="mt-4" />
           <div className="mt-4 flex flex-col gap-3">
             <Button type="submit" loading={isSubmitting} size="lg">
               Unlock

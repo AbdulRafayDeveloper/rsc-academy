@@ -9,6 +9,7 @@ import { Button, Field, Input } from "@/components/ui";
 import { loginSchema, type LoginFormValues, type LoginRequest } from "@/forms/public/login.form";
 import { publicAuthService } from "@/services/public/auth/auth.service";
 import { showFormError } from "@/lib/form-errors";
+import { FormAlert } from "@/components/shared/form-alert";
 
 /** Only allow redirects back into the parent area (never to another site). */
 function safeNext(next: string | null) {
@@ -29,7 +30,7 @@ function LoginForm() {
       await publicAuthService.login(values);
       window.location.assign(next);
     } catch (e) {
-      showFormError(e, setError);
+      showFormError(e, setError, { inline: true });
     }
   };
 
@@ -44,6 +45,7 @@ function LoginForm() {
         <Field id="password" label="Password" error={errors.password?.message}>
           <Input type="password" autoComplete="current-password" {...register("password")} />
         </Field>
+        <FormAlert message={errors.root?.server?.message} />
         <Button type="submit" size="lg" loading={isSubmitting}>
           Log in
         </Button>

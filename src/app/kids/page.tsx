@@ -16,6 +16,7 @@ import { publicAuthService } from "@/services/public/auth/auth.service";
 import type { FamilyLookupResponse, PublicChildDto } from "@/services/public/auth/auth.types";
 import { ApiError } from "@/services/http";
 import { showFormError } from "@/lib/form-errors";
+import { FormAlert } from "@/components/shared/form-alert";
 
 /** The family code is remembered on this device only, so the child does not type it again. */
 const FAMILY_CODE_KEY = "rsc-family-code";
@@ -90,7 +91,7 @@ export default function KidsLoginPage() {
     } catch (error) {
       // An unknown code is shown under the box (big and clear for children); anything else as a toast.
       if (error instanceof ApiError && error.status === 404) setError("familyCode", { type: "server", message: error.message });
-      else showFormError(error, setError);
+      else showFormError(error, setError, { inline: true });
     }
   };
 
@@ -154,6 +155,7 @@ export default function KidsLoginPage() {
                   {errors.familyCode.message}
                 </p>
               )}
+              <FormAlert message={errors.root?.server?.message} className="text-base" />
               <button
                 type="submit"
                 disabled={isSubmitting || typedCode.trim().length < 4}
